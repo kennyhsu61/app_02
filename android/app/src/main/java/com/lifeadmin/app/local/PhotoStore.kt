@@ -1,0 +1,101 @@
+package com.lifeadmin.app.local
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import android.util.Base64
+import androidx.core.content.FileProvider
+import androidx.exifinterface.media.ExifInterface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.UUID
+
+/**
+ * 物品照片存在 APP 私有目錄（filesDir/photos），只有本 APP 讀得到。
+ * 存檔時自動轉正（EXIF）並縮小到長邊 1600px，避免佔用太多空間。
+ */
+class PhotoStore(private val context: Context) {
+    private val dir = File(context.filesDir, "photos").apply { mkdirs() }
+
+    fun file(name: String?): File? = name?.let { File(dir, it) }?.takeIf { it.exists() }
+
+    /** 給相機 APP 寫入的暫存檔 URI */
+    fun newCameraUri(): Pair<Uri, File> {
+        val camDir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val f = File(camDir, "cap_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
+        return uri to f
+    }
+
+    /** 從相簿 / 相機匯入，回傳儲存的檔名 */
+    suspend fun import(uri: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bmp = decodeScaled(uri, 1600) ?: return@runCatching null
+            val name = UUID.randomUUID().toString() + ".jpg"
+            File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            bmp.recycle()
+            name
+        }.getOrNull()
+    }
+
+    suspend fun importFile(f: File): String? = import(Uri.fromFile(f)).also { f.delete() }
+
+    /** 複製一份照片（每個物品各自擁有檔案，刪除時互不影響） */
+    suspend fun copy(name: String?): String? = withContext(Dispatchers.IO) {
+        val src = file(name) ?: return@withContext null
+        runCatching {
+            val n = UUID.randomUUID().toString() + ".jpg"
+            src.copyTo(File(dir, n)); n
+        }.getOrNull()
+    }
+
+    fun delete(name: String?) {
+        name?.let { File(dir, it).delete() }
+    }
+
+    /** 共享上傳用：長邊 1024px、壓到 maxKB 以下，回傳 Base64 */
+    suspend fun base64ForUpload(name: String?, maxKB: Int = 900): String? = withContext(Dispatchers.IO) {
+        val f = file(name) ?: return@withContext null
+        val bmp = decodeScaled(Uri.fromFile(f), 1024) ?: return@withContext null
+        var q = 80
+        var bytes: ByteArray
+        do {
+            val out = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, q, out)
+            bytes = out.toByteArray()
+            q -= 15
+        } while (bytes.size > maxKB * 1024 && q > 20)
+        bmp.recycle()
+        if (bytes.size > maxKB * 1024) null else Base64.encodeToString(bytes, Base64.NO_WRAP)
+    }
+
+    private fun decodeScaled(uri: Uri, maxSide: Int): Bitmap? {
+        val cr = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        val raw = cr.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: return null
+        val rotation = runCatching {
+            cr.openInputStream(uri)?.use {
+                when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        }.getOrDefault(0f)
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(raw.width, raw.height))
+        if (rotation == 0f && scale >= 1f) return raw
+        val m = Matrix().apply { postScale(scale, scale); postRotate(rotation) }
+        return Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also { if (it != raw) raw.recycle() }
+    }
+}

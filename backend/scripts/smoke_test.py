@@ -1,0 +1,126 @@
+"""
+後端整合測試：註冊兩個帳號 → QR 加好友 → 建群組 → 共享物品(含照片) → 傳訊息 → 停止共享
+用法：python scripts/smoke_test.py [http://127.0.0.1:8081]
+（只用標準函式庫；會在 MySQL 建立 2 個測試帳號 t_xxxxxx_a / t_xxxxxx_b）
+"""
+import base64, hashlib, json, random, string, sys, urllib.request, urllib.error, uuid
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8081").rstrip("/")
+
+
+def call(method, path, body=None, token=None, raw=False):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            b = r.read()
+            return b if raw else json.loads(b)
+    except urllib.error.HTTPError as e:
+        return json.loads(e.read())
+
+
+def lzb(h):
+    n = 0
+    for x in h:
+        if x == 0:
+            n += 8
+            continue
+        n += 8 - x.bit_length()
+        break
+    return n
+
+
+def solve(nonce, d):
+    i = 0
+    p = (nonce + ":").encode()
+    while True:
+        if lzb(hashlib.sha256(p + str(i).encode()).digest()) >= d:
+            return str(i)
+        i += 1
+
+
+def register(acct, email):
+    ch = call("POST", "/api/v1/auth/pow-challenge", {"purpose": "register", "account": acct})["data"]
+    sol = solve(ch["nonce"], ch["difficulty"])
+    r = call("POST", "/api/v1/auth/register", {
+        "account": acct, "password": "Passw0rd123", "email": email, "phone": "0912-345678",
+        "nickname": acct[-1].upper() + "君", "device_id": str(uuid.uuid4()),
+        "pow_id": ch["challenge_id"], "pow_solution": sol})
+    assert r["code"] == 0, r
+    return r["data"]["access_token"], r["data"]["user"]["id"]
+
+
+def ok(r, what):
+    assert r.get("code") == 0, (what, r)
+    print("  OK", what)
+    return r.get("data")
+
+
+tag = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
+print("health", call("GET", "/healthz"))
+ta, ida = register(f"t_{tag}_a", f"t_{tag}_a@example.com")
+tb, idb = register(f"t_{tag}_b", f"t_{tag}_b@example.com")
+print("registered", ida, idb)
+
+dup = call("POST", "/api/v1/auth/pow-challenge", {"purpose": "register", "account": f"t_{tag}_c"})["data"]
+r = call("POST", "/api/v1/auth/register", {"account": f"t_{tag}_c", "password": "Passw0rd123", "email": f"t_{tag}_a@example.com",
+                                           "device_id": str(uuid.uuid4()), "pow_id": dup["challenge_id"],
+                                           "pow_solution": solve(dup["nonce"], dup["difficulty"])})
+assert r["code"] == 40902, r
+print("  OK duplicate email rejected")
+
+me = ok(call("GET", "/api/v1/me", token=ta), "me")
+assert me["email"] == f"t_{tag}_a@example.com" and me["phone"] == "0912-345678"
+ok(call("PATCH", "/api/v1/me", {"phone": ""}, token=ta), "update me")
+
+inv = ok(call("POST", "/api/v1/friends/invite", {}, token=ta), "create invite")
+acc = ok(call("POST", "/api/v1/friends/invite/accept", {"code": inv["qr_content"]}, token=tb), "accept invite")
+assert acc["friend"]["id"] == ida
+fl = ok(call("GET", "/api/v1/friends", token=ta), "friends")
+assert [f["id"] for f in fl["items"]] == [idb]
+
+g = ok(call("POST", "/api/v1/groups", {"name": "我的家庭", "kind": "family", "member_ids": [idb]}, token=ta), "create group")
+assert g["member_count"] == 2
+gid = g["id"]
+
+# 1x1 JPEG
+jpeg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKAP/9k=")
+iu = str(uuid.uuid4())
+ok(call("PUT", f"/api/v1/shares/{iu}", {"name": "奶粉", "category": "FOOD", "sub_category": "乳製品",
+                                         "payload": {"brand": "雪印", "quantity": 2, "expiry_date": "2027-01-01"},
+                                         "group_ids": [gid], "photo": base64.b64encode(jpeg).decode()}, token=ta), "share item")
+sl = ok(call("GET", f"/api/v1/shares?group_id={gid}", token=tb), "list shares as member")
+assert len(sl["items"]) == 1 and sl["items"][0]["payload"]["brand"] == "雪印" and sl["items"][0]["has_photo"]
+photo = call("GET", f"/api/v1/shares/{sl['items'][0]['id']}/photo", token=tb, raw=True)
+assert photo == jpeg
+print("  OK photo download")
+
+ok(call("POST", "/api/v1/messages", {"conv": f"g:{gid}", "content": "大家好"}, token=ta), "group message")
+ok(call("POST", "/api/v1/messages", {"peer_id": ida, "content": "嗨 A"}, token=tb), "direct message")
+un = ok(call("GET", "/api/v1/unread", token=ta), "unread")
+assert un["total"] == 1, un
+cv = ok(call("GET", "/api/v1/conversations", token=tb), "conversations")
+assert {c["kind"] for c in cv["items"]} == {"group", "direct"}
+ms = ok(call("GET", f"/api/v1/messages?conv=g:{gid}", token=tb), "list messages")
+assert ms["items"][0]["content"] == "大家好"
+ok(call("POST", "/api/v1/conversations/read", {"conv": f"g:{gid}", "last_id": ms["items"][-1]["id"]}, token=tb), "mark read")
+
+ok(call("DELETE", f"/api/v1/shares/{iu}", token=ta), "stop sharing")
+sl = ok(call("GET", "/api/v1/shares", token=tb), "list after stop")
+assert len(sl["items"]) == 0
+
+r = call("DELETE", f"/api/v1/groups/{gid}/members/{ida}", token=tb)
+assert r["code"] == 40000, r
+print("  OK owner cannot be removed")
+ok(call("DELETE", f"/api/v1/groups/{gid}/members/{idb}", token=tb), "member leaves")
+ok(call("DELETE", f"/api/v1/groups/{gid}", token=ta), "dissolve group")
+ok(call("DELETE", f"/api/v1/friends/{idb}", token=ta), "delete friend")
+r = call("POST", "/api/v1/messages", {"peer_id": ida, "content": "還在嗎"}, token=tb)
+assert r["code"] == 40042, r
+print("  OK cannot DM non-friend")
+ok(call("POST", "/api/v1/auth/logout", {}, token=ta), "logout")
+assert call("GET", "/api/v1/me", token=ta)["code"] == 40103
+print("ALL PASSED")

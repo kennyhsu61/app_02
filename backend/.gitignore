@@ -1,0 +1,4 @@
+config.yaml
+certs/server.key
+uploads/
+bin/

@@ -1,0 +1,196 @@
+-- ==========================================================
+--  個人生活管家  MySQL 8.0+ 資料表（資料庫 life_admin）
+--  只存「會員 / 好友 / 群組 / 訊息 / 共享物品」；個人物品存在手機 SQLite
+--  字元集 utf8mb4；時間一律以 UTC 儲存（後端連線已設定 time_zone='+00:00'）
+--  執行：go run ./cmd/migrate -config config.yaml sql/schema.sql
+-- ==========================================================
+
+-- ----------------------------------------------------------
+-- 1. 會員
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS users (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  account        VARCHAR(32)     NOT NULL COMMENT '登入帳號（一律小寫，4~20 碼英數底線）',
+  password_hash  VARCHAR(255)    NOT NULL COMMENT 'Argon2id 雜湊（含 salt 與參數）',
+  email          VARCHAR(254)    NOT NULL COMMENT 'E-Mail（必填，一律小寫）',
+  phone          VARCHAR(20)     NOT NULL DEFAULT '' COMMENT '電話（非必填）',
+  nickname       VARCHAR(32)     NOT NULL DEFAULT '' COMMENT '顯示名稱（空白則顯示帳號）',
+  status         TINYINT         NOT NULL DEFAULT 1 COMMENT '1=正常 0=停用',
+  register_ip    VARCHAR(45)     NOT NULL DEFAULT '',
+  last_login_at  DATETIME(3)     NULL,
+  last_login_ip  VARCHAR(45)     NOT NULL DEFAULT '',
+  created_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_account (account),
+  UNIQUE KEY uk_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='會員';
+
+-- ----------------------------------------------------------
+-- 2. 指紋登入憑證（每帳號 1 組，由 config 控制）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biometric_credentials (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  credential_id  CHAR(32)        NOT NULL,
+  user_id        BIGINT UNSIGNED NOT NULL,
+  name           VARCHAR(32)     NOT NULL,
+  public_key     VARBINARY(600)  NOT NULL COMMENT 'EC P-256 公鑰（X.509 DER）',
+  device_id      VARCHAR(64)     NOT NULL,
+  status         TINYINT         NOT NULL DEFAULT 1 COMMENT '1=有效 0=已移除',
+  last_used_at   DATETIME(3)     NULL,
+  revoked_at     DATETIME(3)     NULL,
+  created_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_credential_id (credential_id),
+  KEY idx_user_status (user_id, status),
+  CONSTRAINT fk_bio_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='指紋登入憑證';
+
+-- ----------------------------------------------------------
+-- 3. 登入 Session（Refresh Token 只存 SHA-256）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  session_id          CHAR(32)        NOT NULL,
+  user_id             BIGINT UNSIGNED NOT NULL,
+  refresh_token_hash  CHAR(64)        NOT NULL,
+  device_id           VARCHAR(64)     NOT NULL,
+  login_method        VARCHAR(16)     NOT NULL COMMENT 'password / biometric / register',
+  ip                  VARCHAR(45)     NOT NULL DEFAULT '',
+  user_agent          VARCHAR(255)    NOT NULL DEFAULT '',
+  expires_at          DATETIME(3)     NOT NULL,
+  last_refresh_at     DATETIME(3)     NULL,
+  revoked_at          DATETIME(3)     NULL,
+  revoke_reason       VARCHAR(32)     NULL,
+  created_at          DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_session_id (session_id),
+  KEY idx_user (user_id),
+  KEY idx_expires (expires_at),
+  CONSTRAINT fk_sess_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='登入 Session';
+
+-- ----------------------------------------------------------
+-- 4. 登入紀錄
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS login_logs (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id     BIGINT UNSIGNED NULL,
+  account     VARCHAR(32)     NOT NULL,
+  method      VARCHAR(16)     NOT NULL,
+  success     TINYINT(1)      NOT NULL,
+  reason      VARCHAR(32)     NOT NULL DEFAULT '',
+  ip          VARCHAR(45)     NOT NULL DEFAULT '',
+  device_id   VARCHAR(64)     NOT NULL DEFAULT '',
+  user_agent  VARCHAR(255)    NOT NULL DEFAULT '',
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_user_time (user_id, created_at),
+  KEY idx_account_time (account, created_at),
+  KEY idx_ip_time (ip, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='登入紀錄';
+
+-- ----------------------------------------------------------
+-- 5. 好友（雙向各存一筆，方便查詢）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS friendships (
+  user_id     BIGINT UNSIGNED NOT NULL,
+  friend_id   BIGINT UNSIGNED NOT NULL,
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (user_id, friend_id),
+  KEY idx_friend (friend_id),
+  CONSTRAINT fk_fr_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_fr_friend FOREIGN KEY (friend_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='好友';
+
+-- 以帳號搜尋加好友時的邀請（QR Code 加好友不需邀請，直接成為好友）
+CREATE TABLE IF NOT EXISTS friend_requests (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  from_user   BIGINT UNSIGNED NOT NULL,
+  to_user     BIGINT UNSIGNED NOT NULL,
+  status      TINYINT         NOT NULL DEFAULT 0 COMMENT '0=待回覆 1=已接受 2=已拒絕 3=已取消',
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_to_status (to_user, status),
+  KEY idx_from_status (from_user, status),
+  CONSTRAINT fk_freq_from FOREIGN KEY (from_user) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_freq_to FOREIGN KEY (to_user) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='好友邀請';
+
+-- ----------------------------------------------------------
+-- 6. 群組（家庭 / 親友 / 朋友 / 其他）
+--    表名不可用 groups（MySQL 8 保留字）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_groups (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  owner_id    BIGINT UNSIGNED NOT NULL COMMENT '建立者（可改名、加/移除成員、解散）',
+  name        VARCHAR(32)     NOT NULL,
+  kind        VARCHAR(16)     NOT NULL DEFAULT 'other' COMMENT 'family / relatives / friends / other',
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_owner (owner_id),
+  CONSTRAINT fk_grp_owner FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='群組';
+
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id    BIGINT UNSIGNED NOT NULL,
+  user_id     BIGINT UNSIGNED NOT NULL,
+  joined_at   DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (group_id, user_id),
+  KEY idx_user (user_id),
+  CONSTRAINT fk_gm_group FOREIGN KEY (group_id) REFERENCES user_groups (id) ON DELETE CASCADE,
+  CONSTRAINT fk_gm_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='群組成員（含建立者）';
+
+-- ----------------------------------------------------------
+-- 7. 共享物品：手機上的物品「快照」，主控權在 owner，可隨時停止共用（刪除）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS shared_items (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  owner_id    BIGINT UNSIGNED NOT NULL,
+  local_uuid  CHAR(36)        NOT NULL COMMENT '手機端物品 UUID',
+  name        VARCHAR(100)    NOT NULL,
+  category    VARCHAR(16)     NOT NULL COMMENT 'FOOD / CLOTHES / SHOES / MEDICINE / ELECTRONICS / WEARABLE',
+  sub_category VARCHAR(32)    NOT NULL DEFAULT '',
+  payload     JSON            NOT NULL COMMENT '品牌、Size、日期、數量、地點、附註…',
+  photo_file  VARCHAR(80)     NOT NULL DEFAULT '' COMMENT 'upload_dir 內的檔名',
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_owner_uuid (owner_id, local_uuid),
+  CONSTRAINT fk_si_owner FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='共享物品';
+
+CREATE TABLE IF NOT EXISTS shared_item_groups (
+  item_id     BIGINT UNSIGNED NOT NULL,
+  group_id    BIGINT UNSIGNED NOT NULL,
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (item_id, group_id),
+  KEY idx_group (group_id),
+  CONSTRAINT fk_sig_item FOREIGN KEY (item_id) REFERENCES shared_items (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sig_group FOREIGN KEY (group_id) REFERENCES user_groups (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='物品共享給哪些群組';
+
+-- ----------------------------------------------------------
+-- 8. 訊息：conv = 'g:<群組ID>'（群組）或 'u:<小ID>:<大ID>'（好友私訊）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS messages (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  conv        VARCHAR(48)     NOT NULL,
+  sender_id   BIGINT UNSIGNED NOT NULL,
+  content     VARCHAR(2000)   NOT NULL,
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_conv_id (conv, id),
+  CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='訊息';
+
+CREATE TABLE IF NOT EXISTS conversation_reads (
+  user_id       BIGINT UNSIGNED NOT NULL,
+  conv          VARCHAR(48)     NOT NULL,
+  last_read_id  BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, conv),
+  CONSTRAINT fk_cr_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='訊息已讀位置';

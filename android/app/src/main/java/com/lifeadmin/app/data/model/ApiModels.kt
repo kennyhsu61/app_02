@@ -1,0 +1,208 @@
+package com.lifeadmin.app.data.model
+
+import com.google.gson.JsonObject
+import com.google.gson.annotations.SerializedName
+
+/** 後端統一回應格式 {"code":0,"message":"ok","data":{...}} */
+data class ApiResponse<T>(val code: Int, val message: String, val data: T?)
+
+// ---------- 登入 / 註冊 ----------
+
+data class PowChallengeReq(val purpose: String, val account: String)
+
+data class PowChallenge(
+    @SerializedName("challenge_id") val challengeId: String,
+    val nonce: String,
+    val difficulty: Int,
+    @SerializedName("expires_in") val expiresIn: Int
+)
+
+data class CredentialsReq(
+    val account: String,
+    val password: String,
+    @SerializedName("device_id") val deviceId: String,
+    @SerializedName("pow_id") val powId: String,
+    @SerializedName("pow_solution") val powSolution: String,
+    val email: String? = null,
+    val phone: String? = null,
+    val nickname: String? = null
+)
+
+data class UserInfo(val id: Long, val account: String, val nickname: String? = null)
+
+data class TokenPair(
+    @SerializedName("access_token") val accessToken: String,
+    @SerializedName("access_expires_in") val accessExpiresIn: Int,
+    @SerializedName("refresh_token") val refreshToken: String,
+    @SerializedName("refresh_expires_in") val refreshExpiresIn: Int,
+    val user: UserInfo
+)
+
+data class RefreshReq(
+    @SerializedName("refresh_token") val refreshToken: String,
+    @SerializedName("device_id") val deviceId: String
+)
+
+data class Me(
+    val id: Long,
+    val account: String,
+    val email: String,
+    val phone: String,
+    val nickname: String,
+    @SerializedName("created_at") val createdAt: String?
+)
+
+data class UpdateMeReq(val email: String? = null, val phone: String? = null, val nickname: String? = null)
+
+data class ChangePasswordReq(
+    @SerializedName("old_password") val oldPassword: String,
+    @SerializedName("new_password") val newPassword: String
+)
+
+// ---------- 指紋 ----------
+
+data class BioLoginChallengeReq(
+    @SerializedName("credential_id") val credentialId: String,
+    @SerializedName("device_id") val deviceId: String
+)
+
+data class CredentialChallengeReq(@SerializedName("device_id") val deviceId: String)
+
+data class BioChallenge(
+    @SerializedName("challenge_id") val challengeId: String,
+    val nonce: String,
+    val purpose: String
+)
+
+data class BioLoginReq(
+    @SerializedName("credential_id") val credentialId: String,
+    @SerializedName("challenge_id") val challengeId: String,
+    val signature: String,
+    @SerializedName("device_id") val deviceId: String
+)
+
+data class CreateCredentialReq(
+    val name: String,
+    @SerializedName("public_key") val publicKey: String,
+    @SerializedName("challenge_id") val challengeId: String,
+    val signature: String,
+    @SerializedName("device_id") val deviceId: String
+)
+
+data class Credential(
+    @SerializedName("credential_id") val credentialId: String,
+    val name: String,
+    @SerializedName("device_id") val deviceId: String,
+    @SerializedName("created_at") val createdAt: String?,
+    @SerializedName("last_used_at") val lastUsedAt: String?
+)
+
+data class CredentialList(val max: Int, val items: List<Credential>)
+
+/** 本機指紋憑證（私鑰在 Android Keystore，這裡只有別名） */
+data class LocalCredential(val credentialId: String, val keyAlias: String, val account: String, val name: String)
+
+// ---------- 好友 ----------
+
+data class UserBrief(val id: Long, val account: String, val nickname: String) {
+    val display: String get() = nickname.ifBlank { account }
+}
+
+data class Friend(val id: Long, val account: String, val nickname: String, val since: String?) {
+    val brief get() = UserBrief(id, account, nickname)
+}
+
+data class Items<T>(val items: List<T>)
+
+data class Invite(val code: String, @SerializedName("qr_content") val qrContent: String, @SerializedName("expires_in") val expiresIn: Int)
+
+data class AcceptInviteReq(val code: String)
+
+data class AcceptInviteResp(val friend: UserBrief, val already: Boolean)
+
+data class SearchUserResp(val user: UserBrief, @SerializedName("is_friend") val isFriend: Boolean, @SerializedName("is_self") val isSelf: Boolean)
+
+data class FriendRequest(val id: Long, val user: UserBrief, val direction: String, @SerializedName("created_at") val createdAt: String)
+
+data class SendFriendRequestReq(@SerializedName("user_id") val userId: Long)
+
+data class StatusResp(val status: String)
+
+// ---------- 群組 ----------
+
+object GroupKind {
+    val all = listOf("family" to "家庭", "relatives" to "親友", "friends" to "朋友", "other" to "其他")
+    fun label(k: String) = all.firstOrNull { it.first == k }?.second ?: "其他"
+}
+
+data class Group(
+    val id: Long,
+    val name: String,
+    val kind: String,
+    @SerializedName("owner_id") val ownerId: Long,
+    @SerializedName("is_owner") val isOwner: Boolean,
+    @SerializedName("member_count") val memberCount: Int,
+    val members: List<UserBrief>? = null
+)
+
+data class CreateGroupReq(val name: String, val kind: String, @SerializedName("member_ids") val memberIds: List<Long>)
+
+data class UpdateGroupReq(val name: String? = null, val kind: String? = null)
+
+data class AddMembersReq(@SerializedName("user_ids") val userIds: List<Long>)
+
+// ---------- 共享物品 ----------
+
+data class UpsertShareReq(
+    val name: String,
+    val category: String,
+    @SerializedName("sub_category") val subCategory: String,
+    val payload: Map<String, Any?>,
+    @SerializedName("group_ids") val groupIds: List<Long>,
+    val photo: String? = null,
+    @SerializedName("remove_photo") val removePhoto: Boolean = false
+)
+
+data class UpsertShareResp(val id: Long, val uuid: String, @SerializedName("group_ids") val groupIds: List<Long>)
+
+data class SharedItem(
+    val id: Long,
+    val uuid: String,
+    val owner: UserBrief,
+    @SerializedName("is_mine") val isMine: Boolean,
+    val name: String,
+    val category: String,
+    @SerializedName("sub_category") val subCategory: String,
+    val payload: JsonObject?,
+    @SerializedName("has_photo") val hasPhoto: Boolean,
+    @SerializedName("group_ids") val groupIds: List<Long>,
+    @SerializedName("updated_at") val updatedAt: String
+) {
+    fun str(key: String): String? = payload?.get(key)?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
+}
+
+// ---------- 訊息 ----------
+
+data class Message(
+    val id: Long,
+    val conv: String,
+    val sender: UserBrief,
+    val content: String,
+    @SerializedName("created_at") val createdAt: String
+)
+
+data class Conversation(
+    val conv: String,
+    val kind: String,
+    val title: String,
+    @SerializedName("group_id") val groupId: Long?,
+    val peer: UserBrief?,
+    val last: Message?,
+    val unread: Int
+)
+
+data class UnreadResp(val total: Int, val items: List<Conversation>)
+
+data class SendMessageReq(val conv: String?, @SerializedName("peer_id") val peerId: Long?, val content: String)
+
+data class MarkReadReq(val conv: String, @SerializedName("last_id") val lastId: Long)

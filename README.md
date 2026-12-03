@@ -1,1 +1,109 @@
-# app_02
+# 個人生活管家 APP（Android）＋ Go 後端
+
+```
+APP_02/
+├─ dist/                                     ← 打包好的 APK
+│   ├─ LifeAdmin-1.0.0-test-192.168.0.17.apk      測試版（http，連區網 192.168.0.17:8081）
+│   └─ LifeAdmin-1.0.0-release-180.176.144.69.apk 正式版（https，連 180.176.144.69:8444，只信任內建憑證）
+├─ backend/                                  ← Go API 伺服器
+│   ├─ config.yaml          ★ MySQL / Redis / JWT 設定（含密碼，勿外流；範本：config.example.yaml）
+│   ├─ sql/schema.sql       ★ MySQL 資料表（life_admin）
+│   ├─ certs/               HTTPS 自簽憑證（server.key 為私鑰，不可外流）
+│   ├─ uploads/             共享物品的照片
+│   ├─ scripts/smoke_test.py 後端整合測試
+│   ├─ start-server.bat     Windows 一鍵啟動
+│   └─ cmd/{server,migrate,gencert}、internal/{config,storage,security,server}
+└─ android/                                  ← Kotlin 原生 APP（Jetpack Compose）
+    ├─ gradle.properties    ★ API 位址
+    ├─ keystore/release.jks  正式版簽章金鑰（請備份！遺失將無法更新 APP）
+    └─ keystore.properties   簽章密碼（勿提交到 Git）
+```
+
+## 一、啟動後端
+
+1. 複製 `config.example.yaml` 為 `config.yaml`，填入 MySQL / Redis 密碼與 JWT 金鑰。資料庫名稱 `life_admin`，建立資料表：
+   ```bash
+   cd backend
+   go run ./cmd/migrate -config config.yaml -create-db sql/schema.sql
+   ```
+2. Redis 與 APP_01 共用 Docker 容器 `gm-redis`，key 前綴 `la:`（APP_01 是 `gm:`），互不干擾。
+3. 啟動：雙擊 `backend/start-server.bat`，或
+   ```bash
+   go run ./cmd/server -config config.yaml      # 或 bin/life-api.exe / bin/life-api-linux
+   ```
+   - HTTP `:8081`（測試版 APP）、HTTPS `:8444`（正式版 APP）。APP_01 使用 8080 / 8443，兩者可同時執行。
+   - 正式版要從外網連線，路由器需把 **8444** 轉到這台電腦。
+4. 檢查：`curl http://localhost:8081/healthz`
+5. 整合測試（會建立 2 個 `t_xxxxxx_a/b` 測試帳號）：`python scripts/smoke_test.py`
+
+> Windows 上 Go 若出現 `Access is denied`（寫入 `C:\Program Files\Go`），請先設定
+> `set GOPATH=%USERPROFILE%\go`（`start-server.bat` 已處理）。
+
+## 二、APP 連線設定與打包
+
+編輯 `android/gradle.properties` 的 `API_BASE_URL_DEBUG` / `API_BASE_URL_RELEASE` 後重新打包：
+
+```powershell
+$env:JAVA_HOME="d:\AI Code\Cluade\APP_01\_toolchain\jdk\jdk-17.0.21+9"
+$env:ANDROID_HOME="d:\AI Code\Cluade\APP_01\_toolchain\sdk"
+cd android
+.\gradlew.bat assembleDebug assembleRelease
+```
+
+更換伺服器 IP 時要重新產生憑證並放進 APP：
+```bash
+go run ./cmd/gencert -hosts <新IP>,192.168.0.17,127.0.0.1 -out certs -days 3650
+copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
+```
+並修改 `android/app/src/main/res/xml/network_security_config.xml` 的 IP。
+
+## 三、功能對照
+
+| # | 需求 | 實作 |
+|---|---|---|
+| 1 | 紀錄購買物品，大類別 + 細類 | 食物 / 衣服 / 鞋子 / 藥品 / 電子設備 / 穿戴物品；細類預設（茶、咖啡、肉類…），可自行新增 |
+| 2 | 品牌、名稱、照片、Size、購買/製造/有效時間、數量、購買地點、附註 | 全部支援，另加「存放位置」（可附照片，並可快速選用之前用過的位置）「價格」「補貨提醒數量」 |
+| 3 | 使用紀錄、消耗 / 多次 / 重複使用、損壞丟棄 | 三種使用方式：**用完即消失**（扣數量）、**可使用 N 次**（如奶粉一罐 40 匙）、**可重複使用**（記使用次數）；可標記已用完 / 損壞 / 丟棄 / 送人，也可恢復；每次動作都有紀錄 |
+| 4 | 到期前 1 個月、1 週、1 天通知；環保鞋底每月提醒 | 背景每 12 小時檢查（關機重開也會繼續）；同一級距只通知一次，改了日期會重新計算。環保鞋底：超過 30 天沒穿就提醒，之後每 30 天一次 |
+| 5 | 物品存手機 SQLite，離線可用 | 每個帳號一個 `life_<id>.db`；已登入時開啟 APP 不需網路（有設定指紋則以指紋在本機解鎖） |
+| 6 | 拍照或選手機照片 | 照片自動轉正、縮小後存在 APP 私有目錄 |
+| 7 | 個人行事曆、安排工作 | 月曆（標示行程與物品到期日）、行程 / 工作待辦（可打勾完成）、提前提醒 |
+| 8 | 會員登入、指紋登入（一組）、E-Mail 必填、電話選填 | Argon2id 密碼雜湊 + PoW 防機器人 + 失敗鎖定；指紋金鑰存手機安全硬體，每帳號一組（重新設定會取代舊的）；可修改會員資料與密碼 |
+| 9 | 分享給其他會員、組群組 | 群組類型：家庭 / 親友 / 朋友 / 其他；建立者可加入/移除成員、改名、解散；成員可退出 |
+| 10 | 指定物品分享給群組，存 MySQL，擁有者可隨時停止 | 物品頁「共享到群組」→ 上傳快照（含照片）到 MySQL；可變更群組或停止共享；物品數量變動會自動同步；離線時記下來，連線後補送 |
+| 11 | 衣物搭配頁（帽子、上衣、褲/裙、鞋，左右滑動，可加外套，沒資料不顯示） | 「穿搭」分頁；可切換帽子 / 外套、隨機搭配、儲存搭配、「今天穿這套」（會記錄使用，也算環保鞋有穿到） |
+| 12 | QR Code 加好友、好友清單 | QR Code（10 分鐘有效、一次一組）掃描即成為好友；也能用帳號搜尋送出好友邀請；用手機相機掃也會直接開啟 APP |
+| 13 | 發訊息給好友與群組 | 群組聊天、好友私訊、未讀數；APP 關閉時約每 15 分鐘檢查新訊息並通知 |
+
+## 四、API 一覽（統一格式 `{"code":0,"message":"ok","data":{}}`）
+
+| 方法 | 路徑 | 說明 |
+|---|---|---|
+| POST | `/api/v1/auth/pow-challenge` | 防機器人挑戰 |
+| POST | `/api/v1/auth/register` | 註冊 `{account,password,email,phone?,nickname?,device_id,pow_id,pow_solution}` |
+| POST | `/api/v1/auth/login` | 帳密登入 |
+| POST | `/api/v1/auth/biometric/challenge`、`/biometric/login` | 指紋登入 |
+| POST | `/api/v1/auth/refresh`、`/auth/logout` | 換發 Token / 登出 |
+| GET/PATCH | `/api/v1/me` | 會員資料（E-Mail、電話、暱稱） |
+| POST | `/api/v1/me/password` | 修改密碼（其他裝置會被登出） |
+| GET/POST/DELETE | `/api/v1/biometric/credentials…` | 指紋設定 |
+| GET / DELETE | `/api/v1/friends`、`/friends/{id}` | 好友清單 / 刪除 |
+| POST | `/api/v1/friends/invite`、`/friends/invite/accept` | 產生 QR Code / 掃描加好友 |
+| GET | `/api/v1/users/search?account=` | 以完整帳號搜尋 |
+| GET/POST | `/api/v1/friend-requests`、`/friend-requests/{id}/{accept\|reject\|cancel}` | 好友邀請 |
+| GET/POST | `/api/v1/groups` | 群組清單 / 建立 |
+| GET/PATCH/DELETE | `/api/v1/groups/{id}` | 群組詳情 / 修改 / 解散 |
+| POST / DELETE | `/api/v1/groups/{id}/members`、`/members/{uid}` | 加入 / 移除（退出）成員 |
+| GET | `/api/v1/shares?group_id=&category=` | 我看得到的共享物品 |
+| GET | `/api/v1/shares/mine` | 我共享出去的物品 |
+| PUT / DELETE | `/api/v1/shares/{uuid}` | 共享（含照片）/ 停止共享 |
+| GET | `/api/v1/shares/{id}/photo` | 共享照片（需為擁有者或同群組） |
+| GET | `/api/v1/conversations`、`/api/v1/unread` | 對話清單 / 未讀 |
+| GET/POST | `/api/v1/messages` | 讀取（`conv=g:1` 或 `u:1:2`，`after` / `before`）/ 傳送 |
+| POST | `/api/v1/conversations/read` | 標記已讀 |
+
+## 五、安全注意事項
+
+- `backend/config.yaml`、`certs/server.key`、`android/keystore*` 含密碼或私鑰，勿外流（已加入 `.gitignore`）。
+- MySQL 主機在公網，建議在防火牆只允許後端主機 IP 連 3306，並為此 APP 建立只有 `life_admin` 權限的帳號。
+- 共享物品照片存在 `backend/uploads/`，搬移伺服器時要一起搬。

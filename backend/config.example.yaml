@@ -1,0 +1,69 @@
+# ==========================================================
+#  個人生活管家 API 設定檔
+#  機密欄位也可改用環境變數覆蓋：MYSQL_PASSWORD / REDIS_PASSWORD / JWT_SECRET
+#  ※ 此檔含密碼，請勿提交到 Git 或外流
+# ==========================================================
+
+server:
+  addr: ":8081"                 # HTTP（區網測試版 APP 用）；APP_01 已使用 8080
+  tls_addr: ":8444"             # HTTPS（正式版 APP 用）；APP_01 已使用 8443
+  tls_cert_file: "certs/server.crt"
+  tls_key_file: "certs/server.key"   # 私鑰，不可外流
+  trust_proxy_headers: false    # 前面有 Nginx / LB 時設 true
+  read_timeout_sec: 15
+  write_timeout_sec: 20
+  upload_dir: "uploads"         # 共享物品的照片存放目錄
+
+mysql:
+  host: "YOUR_MYSQL_HOST"
+  port: 3306
+  user: "YOUR_MYSQL_USER"
+  password: "CHANGE_ME"
+  database: "life_admin"
+  tls: "skip-verify"            # "" 不加密 / "true" 需公認 CA / "skip-verify" 加密但不驗證憑證
+  tls_ca_file: ""
+  max_open_conns: 50
+  max_idle_conns: 10
+  conn_max_lifetime_min: 30
+
+redis:
+  addr: "127.0.0.1:6379"        # 與 APP_01 共用 Docker 容器 gm-redis
+  password: "CHANGE_ME"
+  db: 0
+  pool_size: 50
+  key_prefix: "la:"             # 與 APP_01 (gm:) 區隔
+  tls: false
+
+security:
+  jwt_secret: "CHANGE_ME"   # openssl rand -base64 48
+  jwt_issuer: "life-admin-api"
+  access_token_ttl_min: 15
+  refresh_token_ttl_days: 30
+  argon2_time: 3
+  argon2_memory_kb: 65536
+  argon2_threads: 2
+  max_concurrent_kdf: 8
+  pow_ttl_sec: 120
+  pow_base_difficulty: 18
+  pow_high_difficulty: 22
+  fail_window_min: 60
+  fail_escalate_threshold: 3
+  ip_fail_escalate_threshold: 20
+  account_lock_threshold: 10
+  account_lock_min: 15
+  challenge_per_ip_per_min: 30
+  login_per_ip_per_min: 20
+  register_per_ip_per_hour: 5
+  refresh_per_ip_per_min: 30
+  max_biometric_credentials: 1  # 指紋只需設定一組
+  biometric_challenge_ttl_sec: 120
+  credential_fail_lock_threshold: 5
+
+social:
+  invite_ttl_min: 10            # 好友 QR Code 有效時間（分）
+  max_friends: 500
+  max_groups_owned: 30
+  max_group_members: 50
+  max_shared_items: 2000
+  max_photo_kb: 1024            # 共享物品照片上限（APP 會先壓縮）
+  messages_per_user_min: 60

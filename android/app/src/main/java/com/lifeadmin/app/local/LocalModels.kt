@@ -1,0 +1,156 @@
+package com.lifeadmin.app.local
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/** 大類別 */
+enum class MainCategory(val label: String, val emoji: String, val defaultUseType: UseType) {
+    FOOD("食物", "🍱", UseType.CONSUMABLE),
+    CLOTHES("衣服", "👕", UseType.REUSABLE),
+    SHOES("鞋子", "👟", UseType.REUSABLE),
+    MEDICINE("藥品", "💊", UseType.PORTION),
+    ELECTRONICS("電子設備", "📱", UseType.REUSABLE),
+    WEARABLE("穿戴物品", "⌚", UseType.REUSABLE);
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.name == s } ?: FOOD
+    }
+}
+
+/** 使用方式 */
+enum class UseType(val label: String, val hint: String) {
+    CONSUMABLE("用完即消失", "每使用一次扣數量，例如：罐頭、飲料"),
+    PORTION("可使用 N 次", "每一份可使用多次，例如：奶粉一罐 40 匙、藥一盒 30 顆"),
+    REUSABLE("可重複使用", "例如：衣服、鞋子；最後可標記損壞或丟棄");
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.name == s } ?: CONSUMABLE
+    }
+}
+
+enum class ItemStatus(val label: String) {
+    ACTIVE("使用中"), USED_UP("已用完"), BROKEN("已損壞"), DISCARDED("已丟棄"), GIVEN("已送人");
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.name == s } ?: ACTIVE
+    }
+}
+
+/** 衣服細類在「穿搭」頁的位置（從上到下） */
+enum class OutfitSlot(val label: String) {
+    HAT("帽子"), OUTER("外套"), TOP("上衣"), BOTTOM("褲子 / 裙子"), SHOES("鞋子");
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.name == s }
+    }
+}
+
+data class SubCategory(val id: Long, val main: MainCategory, val name: String, val slot: OutfitSlot?, val sort: Int)
+
+data class Item(
+    val id: Long = 0,
+    val uuid: String = java.util.UUID.randomUUID().toString(),
+    val main: MainCategory = MainCategory.FOOD,
+    val sub: String = "",
+    val brand: String = "",
+    val name: String = "",
+    val photo: String? = null,          // 本機檔名（filesDir/photos/）
+    val size: String = "",
+    val purchaseDate: LocalDate? = null,
+    val mfgDate: LocalDate? = null,
+    val expiryDate: LocalDate? = null,
+    val quantity: Double = 1.0,          // 目前剩餘數量
+    val unit: String = "個",
+    val useType: UseType = UseType.CONSUMABLE,
+    val portions: Double = 0.0,          // PORTION：每一份可用幾次
+    val remaining: Double = 0.0,         // PORTION：剩餘可用次數（全部份數合計）
+    val useCount: Int = 0,               // 累計使用次數
+    val lastUsedAt: Long? = null,
+    val status: ItemStatus = ItemStatus.ACTIVE,
+    val purchasePlace: String = "",
+    val storage: String = "",            // 存放位置
+    val storagePhoto: String? = null,    // 存放位置照片（filesDir/photos/）
+    val price: Double? = null,
+    val note: String = "",
+    val ecoSole: Boolean = false,        // 環保鞋底（需定期穿）
+    val lowStock: Double? = null,        // 低於此數量時提醒補貨
+    val shared: Boolean = false,
+    val shareGroups: List<Long> = emptyList(),
+    val shareDirty: Boolean = false,     // 共享中但最新資料尚未上傳
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+) {
+    val title: String get() = listOf(brand, name).filter { it.isNotBlank() }.joinToString(" ")
+
+    fun daysToExpiry(today: LocalDate = LocalDate.now()): Long? = expiryDate?.let { ChronoUnit.DAYS.between(today, it) }
+
+    /** 依使用方式顯示剩餘量 */
+    val stockText: String
+        get() = when (useType) {
+            UseType.CONSUMABLE -> "剩 ${fmt(quantity)} $unit"
+            UseType.PORTION -> "剩 ${fmt(remaining)} 次" + if (portions > 0) "（約 ${fmt(kotlin.math.ceil(remaining / portions))} $unit）" else ""
+            UseType.REUSABLE -> "已使用 $useCount 次"
+        }
+
+    val isLowStock: Boolean
+        get() = status == ItemStatus.ACTIVE && lowStock != null && when (useType) {
+            UseType.CONSUMABLE -> quantity <= lowStock
+            UseType.PORTION -> remaining <= lowStock
+            UseType.REUSABLE -> false
+        }
+
+    companion object {
+        fun fmt(d: Double): String = if (d == Math.floor(d)) d.toLong().toString() else "%.1f".format(d)
+    }
+}
+
+enum class UsageAction(val label: String) {
+    USE("使用"), RESTOCK("補貨"), BROKEN("損壞"), DISCARD("丟棄"), GIVE("送人"), USED_UP("用完"), RESTORE("恢復使用");
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.name == s } ?: USE
+    }
+}
+
+data class UsageLog(val id: Long, val itemId: Long, val at: Long, val action: UsageAction, val amount: Double, val note: String)
+
+enum class EventKind(val label: String) {
+    EVENT("行程"), TASK("工作 / 待辦");
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.name == s } ?: EVENT
+    }
+}
+
+data class CalendarEvent(
+    val id: Long = 0,
+    val title: String = "",
+    val kind: EventKind = EventKind.EVENT,
+    val startAt: Long = System.currentTimeMillis(),
+    val endAt: Long? = null,
+    val allDay: Boolean = false,
+    val remindMin: Int = -1,           // 提前幾分鐘提醒，-1 = 不提醒
+    val location: String = "",
+    val note: String = "",
+    val done: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+data class Outfit(
+    val id: Long = 0,
+    val name: String,
+    val hat: Long?,
+    val outer: Long?,
+    val top: Long?,
+    val bottom: Long?,
+    val shoes: Long?,
+    val createdAt: Long = System.currentTimeMillis()
+) {
+    fun idFor(slot: OutfitSlot) = when (slot) {
+        OutfitSlot.HAT -> hat
+        OutfitSlot.OUTER -> outer
+        OutfitSlot.TOP -> top
+        OutfitSlot.BOTTOM -> bottom
+        OutfitSlot.SHOES -> shoes
+    }
+}
