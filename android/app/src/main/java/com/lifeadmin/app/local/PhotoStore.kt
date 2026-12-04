@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ import java.util.UUID
  * 存檔時自動轉正（EXIF）並縮小到長邊 1600px，避免佔用太多空間。
  */
 class PhotoStore(private val context: Context) {
+    private companion object { const val TAG = "PhotoStore" }
     private val dir = File(context.filesDir, "photos").apply { mkdirs() }
 
     fun file(name: String?): File? = name?.let { File(dir, it) }?.takeIf { it.exists() }
@@ -33,13 +35,18 @@ class PhotoStore(private val context: Context) {
 
     /** 從相簿 / 相機匯入，回傳儲存的檔名 */
     suspend fun import(uri: Uri): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val bmp = decodeScaled(uri, 1600) ?: return@runCatching null
-            val name = UUID.randomUUID().toString() + ".jpg"
-            File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-            bmp.recycle()
-            name
-        }.getOrNull()
+        // 先以 1600px 讀取；高畫素照片記憶體不足時改用 1024px 再試一次
+        for (side in intArrayOf(1600, 1024)) {
+            val name = runCatching {
+                val bmp = decodeScaled(uri, side) ?: return@runCatching null
+                val n = UUID.randomUUID().toString() + ".jpg"
+                File(dir, n).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                bmp.recycle()
+                n
+            }.onFailure { Log.w(TAG, "import failed at $side px", it) }.getOrNull()
+            if (name != null) return@withContext name
+        }
+        null
     }
 
     suspend fun importFile(f: File): String? = import(Uri.fromFile(f)).also { f.delete() }
@@ -76,8 +83,12 @@ class PhotoStore(private val context: Context) {
     private fun decodeScaled(uri: Uri, maxSide: Int): Bitmap? {
         val cr = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        // 只讀長寬：此模式下 decodeStream 一定回傳 null，結果在 bounds 裡，不能用回傳值判斷成敗
+        (cr.openInputStream(uri) ?: return null).use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            Log.w(TAG, "cannot read image size: $uri")
+            return null
+        }
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val raw = cr.openInputStream(uri)?.use {

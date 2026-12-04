@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +32,7 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.lifeadmin.app.local.*
 import com.lifeadmin.app.notify.Scheduler
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -42,32 +44,36 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // 開相機時 APP 可能被系統暫時關閉，編輯中的資料一律用 rememberSaveable 保存，回來後才不會被重設
     var original by remember { mutableStateOf<Item?>(null) }
-    var loaded by remember { mutableStateOf(id == 0L) }
-    var item by remember {
+    var loaded by rememberSaveable { mutableStateOf(id == 0L) }
+    var item by rememberSaveable(stateSaver = ItemDraftSaver) {
         val m = MainCategory.entries.firstOrNull { it.name == presetMain } ?: MainCategory.FOOD
         mutableStateOf(Item(main = m, useType = m.defaultUseType, unit = defaultUnit(m)))
     }
     // 數字欄位用字串編輯
-    var qty by remember { mutableStateOf("1") }
-    var portions by remember { mutableStateOf("") }
-    var remaining by remember { mutableStateOf("") }
-    var price by remember { mutableStateOf("") }
-    var lowStock by remember { mutableStateOf("") }
+    var qty by rememberSaveable { mutableStateOf("1") }
+    var portions by rememberSaveable { mutableStateOf("") }
+    var remaining by rememberSaveable { mutableStateOf("") }
+    var price by rememberSaveable { mutableStateOf("") }
+    var lowStock by rememberSaveable { mutableStateOf("") }
     var subs by remember { mutableStateOf<List<SubCategory>>(emptyList()) }
     var addSub by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val newPhotos = remember { mutableListOf<String>() } // 這次編輯匯入的照片（取消時刪除）
-    var cameraFile by remember { mutableStateOf<File?>(null) }
-    var photoForStorage by remember { mutableStateOf(false) } // 目前拍照 / 選照片是給「存放位置」用
+    var newPhotos by rememberSaveable { mutableStateOf(arrayListOf<String>()) } // 這次編輯匯入的照片（取消時刪除）
+    var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }   // 相機寫入的暫存檔
+    var photoForStorage by rememberSaveable { mutableStateOf(false) } // 目前拍照 / 選照片是給「存放位置」用
     var places by remember { mutableStateOf<List<Pair<String, String?>>>(emptyList()) }
     var viewPhoto by remember { mutableStateOf<File?>(null) }
 
     LaunchedEffect(id) {
         if (id != 0L) {
-            local.item(id)?.let {
-                original = it; item = it
+            val it = local.item(id)
+            original = it
+            // 已有編輯中的資料（APP 被關閉後還原）就不要用資料庫內容蓋掉
+            if (!loaded && it != null) {
+                item = it
                 qty = Item.fmt(it.quantity); portions = if (it.portions > 0) Item.fmt(it.portions) else ""
                 remaining = Item.fmt(it.remaining); price = it.price?.let(Item::fmt).orEmpty(); lowStock = it.lowStock?.let(Item::fmt).orEmpty()
             }
@@ -79,25 +85,33 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
 
     fun setPhoto(name: String?) {
         if (name == null) { context.toast("無法讀取照片"); return }
-        newPhotos += name
+        newPhotos = ArrayList(newPhotos + name)
         item = if (photoForStorage) item.copy(storagePhoto = name) else item.copy(photo = name)
     }
     /** 選用之前用過的存放位置：帶入名稱；那個位置有照片、而這次還沒有照片時，複製一份 */
     fun usePlace(name: String, photo: String?) {
         item = item.copy(storage = name)
         if (photo != null && item.storagePhoto == null) scope.launch {
-            app.photos.copy(photo)?.let { newPhotos += it; item = item.copy(storagePhoto = it) }
+            app.photos.copy(photo)?.let { newPhotos = ArrayList(newPhotos + it); item = item.copy(storagePhoto = it) }
         }
     }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val f = cameraFile
-        if (ok && f != null) scope.launch { setPhoto(app.photos.importFile(f)) } else f?.delete()
+        val f = cameraPath?.let(::File)
+        cameraPath = null
+        if (f == null) { if (ok) context.toast("找不到剛拍的照片，請再拍一次"); return@rememberLauncherForActivityResult }
+        scope.launch {
+            // 有些相機 APP 會晚一點才寫完檔案，或明明存好了卻回傳「取消」：以檔案實際內容為準
+            var tries = 0
+            while (ok && f.length() == 0L && tries < 15) { delay(200); tries++ }
+            if (f.length() > 0L) setPhoto(app.photos.importFile(f))
+            else { f.delete(); if (ok) context.toast("沒有取得照片，請再拍一次") }
+        }
     }
     fun launchCamera(forStorage: Boolean) {
         photoForStorage = forStorage
         val (uri, f) = app.photos.newCameraUri()
-        cameraFile = f
-        takePicture.launch(uri)
+        cameraPath = f.absolutePath
+        runCatching { takePicture.launch(uri) }.onFailure { cameraPath = null; f.delete(); context.toast("找不到可用的相機 APP") }
     }
     val cameraPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) launchCamera(photoForStorage) else context.toast("需要相機權限才能拍照")
