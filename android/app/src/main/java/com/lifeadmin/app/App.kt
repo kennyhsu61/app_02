@@ -31,6 +31,10 @@ class App : Application(), ImageLoaderFactory {
 
     @Volatile var isForeground = false
 
+    /** 指紋上鎖：APP 在背景超過 AUTO_LOCK_MS 後回到前景，需重新驗證指紋 */
+    val locked = MutableStateFlow(false)
+    @Volatile var backgroundSince = 0L
+
     private var local: LocalRepository? = null
 
     override fun onCreate() {
@@ -56,6 +60,10 @@ class App : Application(), ImageLoaderFactory {
 
     @Synchronized
     fun localOrNull(): LocalRepository? = if (tokens.isLoggedIn) local() else null
+
+    companion object {
+        const val AUTO_LOCK_MS = 5 * 60_000L
+    }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .okHttpClient { api.authedHttp }

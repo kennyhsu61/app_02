@@ -83,6 +83,8 @@ func main() {
 		// 同時提供：addr = HTTP（區網），tls_addr = HTTPS（對外）
 		tlsSrv := newServer(cfg.Server.TLSAddr)
 		servers = append(servers, tlsSrv)
+		// 明文 HTTP 只給區網測試版用：拒絕外網來源，避免密碼 / Token 以明文經過網際網路
+		httpSrv.Handler = srv.LANOnly(handler)
 		go serve(httpSrv, false)
 		go serve(tlsSrv, true)
 	} else {

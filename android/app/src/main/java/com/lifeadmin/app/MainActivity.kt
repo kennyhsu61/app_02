@@ -4,7 +4,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavHostController
@@ -29,6 +34,7 @@ object Routes {
     const val GROUP = "group/{id}"
     const val SHARED = "shared?group={group}&title={title}"
     const val SETTINGS = "settings"
+    const val RECORDS = "records"
 
     fun main(tab: Int = 0) = "main?tab=$tab"
     fun itemEdit(id: Long = 0, main: String = "") = "item_edit?id=$id&main=$main"
@@ -61,12 +67,20 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        (application as App).isForeground = true
+        val app = application as App
+        app.isForeground = true
+        val since = app.backgroundSince
+        if (since > 0 && System.currentTimeMillis() - since > App.AUTO_LOCK_MS &&
+            app.auth.isLoggedIn && app.auth.currentCredential() != null
+        ) app.locked.value = true
+        app.backgroundSince = 0
     }
 
     override fun onStop() {
         super.onStop()
-        (application as App).isForeground = false
+        val app = application as App
+        app.isForeground = false
+        app.backgroundSince = System.currentTimeMillis()
     }
 
     private fun handleIntent(intent: Intent?) {
@@ -74,7 +88,9 @@ class MainActivity : FragmentActivity() {
         intent?.data?.let { uri ->
             if (uri.scheme == "lifeadmin" && uri.host == "friend") uri.getQueryParameter("code")?.let { app.pendingInvite.value = it }
         }
-        intent?.getStringExtra(Notifier.EXTRA_ROUTE)?.let { app.pendingRoute.value = it }
+        // 只接受本 APP 通知帶的頁面（其他 APP 也能啟動本畫面，需驗證）
+        val route = intent?.getStringExtra(Notifier.EXTRA_ROUTE)
+        if (route != null && intent?.getStringExtra(Notifier.EXTRA_ROUTE_TOKEN) == app.device.routeToken) app.pendingRoute.value = route
     }
 }
 
@@ -96,8 +112,10 @@ fun AppNav() {
     val toMain = { reset(Routes.main()) }
     val logout: () -> Unit = { scope.launch { app.auth.logout(); reset(Routes.LOGIN) } }
 
-    LaunchedEffect(Unit) { app.sessionExpired.collect { reset(Routes.LOGIN) } }
+    LaunchedEffect(Unit) { app.sessionExpired.collect { app.locked.value = false; reset(Routes.LOGIN) } }
+    val locked by app.locked.collectAsState()
 
+    Box(Modifier.fillMaxSize()) {
     NavHost(nav, startDestination = start) {
         composable(Routes.LOGIN) { LoginScreen(onLoggedIn = toMain, onRegister = { nav.navigate(Routes.REGISTER) }) }
         composable(Routes.REGISTER) {
@@ -162,6 +180,18 @@ fun AppNav() {
             SharedItemsScreen(groupId = e.arguments?.getLong("group") ?: 0L, title = e.arguments?.getString("title").orEmpty(), onBack = { nav.popBackStack() })
         }
         composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }, onLogout = logout) }
+        composable(Routes.RECORDS) { RecordsScreen(onBack = { nav.popBackStack() }, onOpenItem = { nav.navigate(Routes.item(it)) }) }
+    }
+    // 自動上鎖：蓋在目前畫面上（解鎖後回到原本的畫面，編輯中的資料不會遺失）
+    if (locked) {
+        androidx.activity.compose.BackHandler { /* 上鎖時不能返回到底下的畫面 */ }
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            LockScreen(
+                onUnlocked = { app.locked.value = false },
+                onUsePassword = { app.locked.value = false; reset(Routes.LOGIN) }
+            )
+        }
+    }
     }
 }
 

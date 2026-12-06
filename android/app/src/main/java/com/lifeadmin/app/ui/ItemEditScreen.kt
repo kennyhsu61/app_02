@@ -82,6 +82,8 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
     }
     LaunchedEffect(item.main) { subs = local.categories(item.main) }
     LaunchedEffect(Unit) { places = local.storagePlaces() }
+    var hasBatches by remember { mutableStateOf(false) }
+    LaunchedEffect(id) { if (id != 0L) hasBatches = local.batches(id).isNotEmpty() }
 
     fun setPhoto(name: String?) {
         if (name == null) { context.toast("無法讀取照片"); return }
@@ -216,7 +218,15 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
             SectionTitle("日期")
             DateField("購買日期", item.purchaseDate, { item = item.copy(purchaseDate = it) })
             DateField("製造日期", item.mfgDate, { item = item.copy(mfgDate = it) })
-            DateField(if (item.main == MainCategory.ELECTRONICS) "保固到期日" else "有效期限", item.expiryDate, { item = item.copy(expiryDate = it) })
+            if (hasBatches) {
+                // 分批管理時，有效期限 = 還有剩的批次中最早到期的，請到物品頁的「庫存批次」修改
+                OutlinedTextField(item.expiryDate?.fmt() ?: "未設定", {}, readOnly = true, enabled = false,
+                    label = { Text((if (item.main == MainCategory.ELECTRONICS) "保固到期日" else "有效期限") + "（依庫存批次）") },
+                    supportingText = { Text("此物品已分批記錄，請在物品頁的「庫存批次」修改各批的有效期限") },
+                    modifier = Modifier.fillMaxWidth())
+            } else {
+                DateField(if (item.main == MainCategory.ELECTRONICS) "保固到期日" else "有效期限", item.expiryDate, { item = item.copy(expiryDate = it) })
+            }
             Text("到期前 1 個月、1 週、1 天會跳出通知", color = TextSoft, fontSize = 12.sp)
 
             SectionTitle("數量與使用方式")

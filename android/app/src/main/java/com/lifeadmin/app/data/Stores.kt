@@ -73,6 +73,11 @@ class DeviceStore(context: Context) {
         prefs.edit().putString("device_id", it).apply()
     }
 
+    /** 通知 Intent 的驗證碼（只有本 APP 產生的通知帶得出來） */
+    val routeToken: String = prefs.getString("route_token", null) ?: UUID.randomUUID().toString().also {
+        prefs.edit().putString("route_token", it).apply()
+    }
+
     var rememberedAccount: String?
         get() = prefs.getString("remember_account", null)
         set(v) = prefs.edit().apply { if (v == null) remove("remember_account") else putString("remember_account", v) }.apply()
@@ -91,6 +96,20 @@ class DeviceStore(context: Context) {
 
     @Synchronized
     fun removePendingUnshare(uuid: String) = prefs.edit().putStringSet("pending_unshare", pendingUnshare() - uuid).apply()
+
+    /** 已套用到手機、但可能還沒成功回報伺服器的成員增減紀錄 ID */
+    @Synchronized
+    fun appliedShareLogs(): Set<String> = prefs.getStringSet("applied_share_logs", emptySet())!!.toSet()
+
+    @Synchronized
+    fun setAppliedShareLogs(ids: Set<String>) = prefs.edit().putStringSet("applied_share_logs", ids).commit()
+
+    /** 已排程提醒的群組行程（行程被刪除時取消提醒用） */
+    @Synchronized
+    fun scheduledGroupEvents(): Set<String> = prefs.getStringSet("sched_group_events", emptySet())!!.toSet()
+
+    @Synchronized
+    fun setScheduledGroupEvents(ids: Set<String>) = prefs.edit().putStringSet("sched_group_events", ids).apply()
 
     // ---------- 本機指紋憑證（每個帳號一組） ----------
 

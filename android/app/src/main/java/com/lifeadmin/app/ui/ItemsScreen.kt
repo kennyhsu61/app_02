@@ -18,7 +18,7 @@ import com.lifeadmin.app.Routes
 import com.lifeadmin.app.local.*
 
 @Composable
-fun ItemsScreen(nav: NavHostController) {
+fun ItemsScreen(nav: NavHostController, requestedMain: String? = null, onRequestHandled: () -> Unit = {}) {
     val app = app()
     val local = remember { app.local() }
     val changes by local.changes.collectAsState()
@@ -29,6 +29,13 @@ fun ItemsScreen(nav: NavHostController) {
     var subs by remember { mutableStateOf<List<SubCategory>>(emptyList()) }
     var items by remember { mutableStateOf<List<Item>?>(null) }
     val main = if (mainIdx == 0) null else MainCategory.entries[mainIdx - 1]
+    // 從首頁點某個分類進來：切到該分類
+    LaunchedEffect(requestedMain) {
+        val m = MainCategory.entries.firstOrNull { it.name == requestedMain } ?: return@LaunchedEffect
+        mainIdx = m.ordinal + 1
+        sub = null
+        onRequestHandled()
+    }
 
     LaunchedEffect(main, changes) { subs = main?.let { local.categories(it) } ?: emptyList() }
     LaunchedEffect(main, sub, query, filter, changes) { items = local.items(main, sub, query, filter) }
@@ -52,6 +59,7 @@ fun ItemsScreen(nav: NavHostController) {
                     query, { query = it }, placeholder = { Text("搜尋名稱、品牌、存放位置") }, singleLine = true,
                     leadingIcon = { Icon(Icons.Filled.Search, null) }, modifier = Modifier.weight(1f)
                 )
+                TextButton(onClick = { nav.navigate(Routes.RECORDS) }) { Text("🧾 紀錄") }
             }
             Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 LocalRepository.StatusFilter.entries.forEach { f ->

@@ -98,6 +98,43 @@ photo = call("GET", f"/api/v1/shares/{sl['items'][0]['id']}/photo", token=tb, ra
 assert photo == jpeg
 print("  OK photo download")
 
+# --- 共享成員增減（B 是成員，A 是擁有者）---
+sid = sl["items"][0]["id"]
+r = ok(call("POST", f"/api/v1/shares/{sid}/logs", {"action": "use", "amount": 1, "note": "早餐"}, token=tb), "member use")
+assert r["payload"]["quantity"] == 1, r
+r = ok(call("POST", f"/api/v1/shares/{sid}/logs", {"action": "restock", "amount": 3, "expiry_date": "2026-12-20"}, token=tb), "member restock")
+assert r["payload"]["quantity"] == 4 and r["payload"]["expiry_date"] == "2026-12-20", r
+r = call("POST", f"/api/v1/shares/{sid}/logs", {"action": "use", "amount": 0}, token=tb)
+assert r["code"] == 40000, r
+print("  OK invalid amount rejected")
+pend = ok(call("GET", "/api/v1/shares/pending", token=ta), "owner pending")["items"]
+assert [p["user"]["id"] for p in pend] == [idb, idb] and pend[0]["item_uuid"] == iu, pend
+# 擁有者手機還沒套用就上傳舊快照：伺服器要把成員的增減疊加上去
+ok(call("PUT", f"/api/v1/shares/{iu}", {"name": "奶粉", "category": "FOOD", "sub_category": "乳製品",
+                                         "payload": {"brand": "雪印", "quantity": 2, "expiry_date": "2027-01-01"},
+                                         "group_ids": [gid]}, token=ta), "owner re-upload stale snapshot")
+q = ok(call("GET", f"/api/v1/shares?group_id={gid}", token=tb), "list after re-upload")["items"][0]["payload"]
+assert q["quantity"] == 4, q
+ok(call("POST", "/api/v1/shares/pending/ack", {"ids": [p["id"] for p in pend]}, token=ta), "owner ack")
+assert ok(call("GET", "/api/v1/shares/pending", token=ta), "pending empty")["items"] == []
+ok(call("POST", f"/api/v1/shares/{iu}/logs", {"action": "use", "amount": 1}, token=ta), "owner log by uuid")
+logs = ok(call("GET", f"/api/v1/shares/{sid}/logs", token=tb), "share logs")["items"]
+assert [l["user"]["id"] for l in logs] == [ida, idb, idb] and logs[0]["applied"], logs
+
+# --- 群組共用行事曆 ---
+import time as _t
+now = int(_t.time() * 1000)
+ev = ok(call("POST", "/api/v1/group-events", {"group_id": gid, "title": "家庭聚餐", "kind": "EVENT", "start_at": now + 86400000,
+                                              "end_at": now + 90000000, "remind_min": 60, "location": "老家"}, token=ta), "create group event")
+evs = ok(call("GET", f"/api/v1/group-events?from={now}&to={now + 7 * 86400000}", token=tb), "member lists group events")["items"]
+assert len(evs) == 1 and evs[0]["group_name"] == "我的家庭" and not evs[0]["can_edit"] and evs[0]["creator"]["id"] == ida, evs
+r = call("PATCH", f"/api/v1/group-events/{ev['id']}", {"title": "改名"}, token=tb)
+assert r["code"] == 40310, r
+print("  OK member cannot edit others' event")
+task = ok(call("POST", "/api/v1/group-events", {"group_id": gid, "title": "買菜", "kind": "TASK", "start_at": now + 3600000}, token=tb), "member creates task")
+assert ok(call("PATCH", f"/api/v1/group-events/{task['id']}", {"done": True}, token=ta), "owner marks done")["done"]
+ok(call("DELETE", f"/api/v1/group-events/{ev['id']}", token=ta), "delete group event")
+
 ok(call("POST", "/api/v1/messages", {"conv": f"g:{gid}", "content": "大家好"}, token=ta), "group message")
 ok(call("POST", "/api/v1/messages", {"peer_id": ida, "content": "嗨 A"}, token=tb), "direct message")
 un = ok(call("GET", "/api/v1/unread", token=ta), "unread")

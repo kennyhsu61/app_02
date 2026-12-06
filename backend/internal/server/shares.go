@@ -7,6 +7,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -67,7 +70,16 @@ func decodeImage(b64 string, maxKB int) ([]byte, bool) {
 	}
 	isJPEG := len(b) > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF
 	isPNG := len(b) > 8 && bytes.Equal(b[:8], []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'})
-	return b, isJPEG || isPNG
+	if !isJPEG && !isPNG {
+		return nil, false
+	}
+	// 確認真的是可解析的圖片（不是偽裝成圖片的其他檔案），並限制尺寸避免解壓縮炸彈
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(b))
+	if err != nil || (format != "jpeg" && format != "png") || cfg.Width <= 0 || cfg.Height <= 0 ||
+		cfg.Width > 6000 || cfg.Height > 6000 {
+		return nil, false
+	}
+	return b, true
 }
 
 func (s *Server) handleUpsertShare(w http.ResponseWriter, r *http.Request) {
@@ -192,6 +204,13 @@ func (s *Server) handleUpsertShare(w http.ResponseWriter, r *http.Request) {
 		}
 		id, _ = res.LastInsertId()
 	} else {
+		// 成員的增減若擁有者手機還沒套用，要疊加在新快照上，避免被覆蓋
+		merged, err := s.reapplyPending(ctx, tx, id, req.Payload)
+		if err != nil {
+			s.internal(w, err)
+			return
+		}
+		req.Payload = merged
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE shared_items SET name = ?, category = ?, sub_category = ?, payload = ?, photo_file = ?, updated_at = NOW(3) WHERE id = ?`,
 			req.Name, req.Category, req.SubCategory, string(req.Payload), newFile, id); err != nil {

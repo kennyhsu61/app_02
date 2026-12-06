@@ -108,6 +108,32 @@ interface ApiService {
     @DELETE("api/v1/shares/{uuid}")
     suspend fun deleteShare(@Path("uuid") uuid: String): Response<ApiResponse<Any>>
 
+    /** ref = 共享物品 ID（成員）或手機端 UUID（擁有者） */
+    @GET("api/v1/shares/{ref}/logs")
+    suspend fun shareLogs(@Path("ref") ref: String): Response<ApiResponse<Items<ShareLog>>>
+
+    @POST("api/v1/shares/{ref}/logs")
+    suspend fun addShareLog(@Path("ref") ref: String, @Body req: ShareLogReq): Response<ApiResponse<ShareLogResp>>
+
+    @GET("api/v1/shares/pending")
+    suspend fun pendingShareLogs(): Response<ApiResponse<Items<ShareLog>>>
+
+    @POST("api/v1/shares/pending/ack")
+    suspend fun ackShareLogs(@Body req: AckReq): Response<ApiResponse<Any>>
+
+    // ---------- 群組共用行事曆 ----------
+    @GET("api/v1/group-events")
+    suspend fun groupEvents(@Query("from") from: Long, @Query("to") to: Long): Response<ApiResponse<Items<GroupEvent>>>
+
+    @POST("api/v1/group-events")
+    suspend fun createGroupEvent(@Body req: GroupEventReq): Response<ApiResponse<GroupEvent>>
+
+    @PATCH("api/v1/group-events/{id}")
+    suspend fun updateGroupEvent(@Path("id") id: Long, @Body req: GroupEventReq): Response<ApiResponse<GroupEvent>>
+
+    @DELETE("api/v1/group-events/{id}")
+    suspend fun deleteGroupEvent(@Path("id") id: Long): Response<ApiResponse<Any>>
+
     // ---------- 訊息 ----------
     @GET("api/v1/conversations")
     suspend fun conversations(): Response<ApiResponse<Items<Conversation>>>

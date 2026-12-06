@@ -112,7 +112,37 @@ enum class UsageAction(val label: String) {
     }
 }
 
-data class UsageLog(val id: Long, val itemId: Long, val at: Long, val action: UsageAction, val amount: Double, val note: String)
+data class UsageLog(
+    val id: Long,
+    val itemId: Long,
+    val at: Long,
+    val action: UsageAction,
+    val amount: Double,
+    val note: String,
+    val expiryDate: LocalDate? = null,   // 補貨：這批的有效期限
+    val place: String = "",              // 補貨：購買地點
+    val price: Double? = null,           // 補貨：價格
+    val actor: String = ""               // 共享成員代為增減時，成員的名稱
+)
+
+/** 搜尋紀錄用：紀錄 + 物品名稱 */
+data class LogRecord(val log: UsageLog, val itemTitle: String, val main: MainCategory, val unit: String)
+
+/**
+ * 庫存批次：同一個物品分次購買、各自有不同有效期限。
+ * left 以「單位」計（瓶、罐、盒…）；使用時先扣最早到期的批次，物品的有效期限 = 還有剩的批次中最早到期的。
+ */
+data class ItemBatch(
+    val id: Long = 0,
+    val itemId: Long,
+    val left: Double,
+    val expiryDate: LocalDate?,
+    val purchaseDate: LocalDate?,
+    val place: String = "",
+    val price: Double? = null,
+    val note: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
 
 enum class EventKind(val label: String) {
     EVENT("行程"), TASK("工作 / 待辦");
@@ -133,8 +163,16 @@ data class CalendarEvent(
     val location: String = "",
     val note: String = "",
     val done: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
-)
+    val createdAt: Long = System.currentTimeMillis(),
+    // ---- 群組共用行事曆（存在伺服器；本機行程這些欄位為預設值）----
+    val groupId: Long? = null,
+    val groupName: String = "",
+    val remoteId: Long = 0,
+    val creator: String = "",
+    val canEdit: Boolean = true
+) {
+    val isGroup: Boolean get() = groupId != null
+}
 
 data class Outfit(
     val id: Long = 0,

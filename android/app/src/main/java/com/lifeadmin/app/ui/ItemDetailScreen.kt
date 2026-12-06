@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -39,6 +41,10 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
     val changes by local.changes.collectAsState()
     var item by remember { mutableStateOf<Item?>(null) }
     var logs by remember { mutableStateOf<List<UsageLog>>(emptyList()) }
+    var batches by remember { mutableStateOf<List<ItemBatch>>(emptyList()) }
+    var batchMenu by remember { mutableStateOf<ItemBatch?>(null) }
+    var batchExpiryEdit by remember { mutableStateOf<ItemBatch?>(null) }
+    var batchDiscard by remember { mutableStateOf<ItemBatch?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -52,7 +58,12 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
     LaunchedEffect(id, changes) {
         item = local.item(id)
         logs = local.usageLogs(id)
+        batches = local.batches(id)
         loaded = true
+    }
+    // 共享中的物品：先取回群組成員的使用 / 補充
+    LaunchedEffect(id) {
+        if (local.item(id)?.shared == true) runCatching { app.social.syncAdjustments(local) }
     }
     LaunchedEffect(item?.shared) {
         if (item?.shared == true) groups = runCatching { app.social.groups() }.getOrDefault(emptyList())
@@ -117,19 +128,21 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 if (it.status == ItemStatus.ACTIVE) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
-                            scope.launch { local.useItem(it.id); syncShare(); context.toast("已記錄使用一次") }
+                            scope.launch { local.useItem(it.id); syncShare(); app.social.reportOwnerLog(it, "use", 1.0); context.toast("已記錄使用一次") }
                         }, modifier = Modifier.weight(1f)) { Text(if (it.main == MainCategory.CLOTHES || it.main == MainCategory.SHOES) "今天穿了" else "使用一次") }
                         if (it.useType != UseType.REUSABLE) {
                             OutlinedButton(onClick = { amountDialog = "use" }, modifier = Modifier.weight(1f)) { Text("使用多份") }
                         }
                     }
-                    if (it.useType != UseType.REUSABLE) {
-                        OutlinedButton(onClick = { amountDialog = "restock" }, modifier = Modifier.fillMaxWidth()) { Text("＋ 補貨") }
-                    }
                 } else {
                     OutlinedButton(onClick = { scope.launch { local.setStatus(it.id, ItemStatus.ACTIVE); syncShare() } },
                         modifier = Modifier.fillMaxWidth()) { Text("恢復為使用中") }
                 }
+                // 補貨：所有物品都可以（用完的補貨後會自動恢復為使用中），並可填這批的有效期限
+                Button(
+                    onClick = { amountDialog = "restock" }, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ok)
+                ) { Text("＋ 補貨 / 新增數量（可填新的有效期限）") }
 
                 // 共享
                 Spacer(Modifier.height(12.dp))
@@ -183,6 +196,33 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                         InfoRow("建立時間", it.createdAt.fmtDateTime())
                     }
                 }
+                if (batches.isNotEmpty()) {
+                    SectionTitle("庫存批次（${batches.size}）")
+                    Text("使用時會先扣最早到期的那一批", color = TextSoft, fontSize = 12.sp)
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                            batches.forEachIndexed { i, b ->
+                                if (i > 0) HorizontalDivider()
+                                Row(Modifier.fillMaxWidth().clickable { batchMenu = b }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${Item.fmt(b.left)} ${it.unit}", fontWeight = FontWeight.Medium)
+                                        Text(listOfNotNull(
+                                            b.purchaseDate?.let { d -> "購於 ${d.fmt()}" }, b.place.ifBlank { null },
+                                            b.price?.let { p -> "$" + Item.fmt(p) }, b.note.ifBlank { null }
+                                        ).joinToString(" · ").ifBlank { "—" }, color = TextSoft, fontSize = 12.sp)
+                                    }
+                                    val days = b.expiryDate?.let { d -> java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), d) }
+                                    when {
+                                        b.expiryDate == null -> Chip("無期限", TextSoft)
+                                        days!! < 0 -> Chip("已過期 ${b.expiryDate.fmt()}", Danger)
+                                        days <= 7 -> Chip("${b.expiryDate.fmt()} 到期", Warn)
+                                        else -> Chip("${b.expiryDate.fmt()} 到期", Ok)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 SectionTitle("使用紀錄（${logs.size}）")
                 if (logs.isEmpty()) Text("尚無紀錄", color = TextSoft)
             }
@@ -195,6 +235,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                         else -> ""
                     } + if (l.note.isNotBlank()) "（${l.note}）" else "", modifier = Modifier.weight(1f))
                 }
+                LogExtra(l)
                 HorizontalDivider()
             }
             item { Spacer(Modifier.height(32.dp)) }
@@ -219,16 +260,51 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
         }
     }
     amountDialog?.let { mode ->
-        if (cur != null) AmountDialog(
-            title = if (mode == "use") "使用多份" else "補貨",
-            label = if (mode == "use") (if (cur.useType == UseType.PORTION) "使用幾次" else "使用多少${cur.unit}") else "補多少${cur.unit}",
+        if (cur != null && mode == "use") AmountDialog(
+            title = "使用多份",
+            label = if (cur.useType == UseType.PORTION) "使用幾次" else "使用多少${cur.unit}",
             onDismiss = { amountDialog = null }
         ) { v ->
             amountDialog = null
             scope.launch {
-                if (mode == "use") local.useItem(cur.id, v) else local.restock(cur.id, v)
+                local.useItem(cur.id, v)
                 syncShare()
+                app.social.reportOwnerLog(cur, "use", v)
             }
+        }
+        if (cur != null && mode == "restock") RestockDialog(cur, onDismiss = { amountDialog = null }) { r ->
+            amountDialog = null
+            scope.launch {
+                local.restock(cur.id, r.units, r.note, r.expiry, r.purchaseDate, r.place, r.price)
+                syncShare()
+                app.social.reportOwnerLog(cur, "restock", r.units, r.expiry, r.note)
+                context.toast("已補貨 ${Item.fmt(r.units)} ${cur.unit}" + (r.expiry?.let { d -> "，有效期限 ${d.fmt()}" } ?: ""))
+            }
+        }
+    }
+    batchMenu?.let { b ->
+        AlertDialog(
+            onDismissRequest = { batchMenu = null },
+            title = { Text("這一批：${Item.fmt(b.left)} ${cur?.unit.orEmpty()}") },
+            text = { Text("有效期限：" + (b.expiryDate?.fmt() ?: "未設定")) },
+            confirmButton = { TextButton(onClick = { batchMenu = null; batchExpiryEdit = b }) { Text("修改有效期限") } },
+            dismissButton = { TextButton(onClick = { batchMenu = null; batchDiscard = b }) { Text("丟棄這一批", color = Danger) } }
+        )
+    }
+    batchExpiryEdit?.let { b ->
+        var d by remember(b.id) { mutableStateOf(b.expiryDate) }
+        AlertDialog(
+            onDismissRequest = { batchExpiryEdit = null },
+            title = { Text("修改這一批的有效期限") },
+            text = { DateField("有效期限", d, { d = it }) },
+            confirmButton = { TextButton(onClick = { batchExpiryEdit = null; scope.launch { local.setBatchExpiry(b.id, d); syncShare() } }) { Text("儲存") } },
+            dismissButton = { TextButton(onClick = { batchExpiryEdit = null }) { Text("取消") } }
+        )
+    }
+    batchDiscard?.let { b ->
+        if (cur != null) ConfirmDialog("丟棄這一批", "將扣除 ${Item.fmt(b.left)} ${cur.unit}" + (b.expiryDate?.let { d -> "（${d.fmt()} 到期）" } ?: "") + "，並留下紀錄。",
+            "丟棄", danger = true, onDismiss = { batchDiscard = null }) {
+            scope.launch { local.discardBatch(b.id); syncShare() }
         }
     }
     if (shareDialog && cur != null) ShareToGroupsDialog(cur.shareGroups, onDismiss = { shareDialog = false }) { ids ->
@@ -245,6 +321,53 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
             }
         }
     }
+}
+
+/** 紀錄的補充資訊：有效期限、購買地點、價格、共享成員 */
+@Composable
+fun LogExtra(l: UsageLog) {
+    val parts = listOfNotNull(
+        l.actor.ifBlank { null }?.let { "👤 $it" },
+        l.expiryDate?.let { "有效期限 ${it.fmt()}" },
+        l.place.ifBlank { null }?.let { "📍 $it" },
+        l.price?.let { "$" + Item.fmt(it) }
+    )
+    if (parts.isNotEmpty()) Text(parts.joinToString("  "), color = TextSoft, fontSize = 12.sp, modifier = Modifier.padding(start = 130.dp, bottom = 4.dp))
+}
+
+data class RestockInput(val units: Double, val expiry: java.time.LocalDate?, val purchaseDate: java.time.LocalDate?, val place: String, val price: Double?, val note: String)
+
+/** 補貨：數量 + 這一批的有效期限、購買日期、地點、價格 */
+@Composable
+fun RestockDialog(item: Item, onDismiss: () -> Unit, onOk: (RestockInput) -> Unit) {
+    var units by remember { mutableStateOf("1") }
+    var expiry by remember { mutableStateOf<java.time.LocalDate?>(null) }
+    var purchase by remember { mutableStateOf<java.time.LocalDate?>(java.time.LocalDate.now()) }
+    var place by remember { mutableStateOf(item.purchasePlace) }
+    var price by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss, title = { Text("補貨") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(units, { units = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text("補多少${item.unit}") },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                DateField(if (item.main == MainCategory.ELECTRONICS) "這批的保固到期日" else "這批的有效期限", expiry, { expiry = it })
+                Text("不同有效期限會分批記錄，使用時先扣最早到期的", color = TextSoft, fontSize = 12.sp)
+                DateField("購買日期", purchase, { purchase = it })
+                OutlinedTextField(place, { place = it.take(60) }, label = { Text("購買地點") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text("價格") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it.take(100) }, label = { Text("備註") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                units.toDoubleOrNull()?.takeIf { it > 0 }?.let { onOk(RestockInput(it, expiry, purchase, place.trim(), price.toDoubleOrNull(), note.trim())) }
+            }) { Text("確定") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
 }
 
 @Composable

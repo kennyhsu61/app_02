@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -541,20 +543,37 @@ fun SharedItemsList(groupId: Long, modifier: Modifier) {
     val app = app()
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<SharedItem?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
+    // 社群頁（未指定群組）：最上方先選群組，0 = 全部
+    var groupFilter by rememberSaveable { mutableStateOf(0L) }
+    val groups by produceState(emptyList<Group>(), groupId, refresh) {
+        if (groupId == 0L) value = runCatching { app.social.groups() }.getOrDefault(value)
+    }
+    LaunchedEffect(groups) {
+        if (groupFilter != 0L && groups.isNotEmpty() && groups.none { it.id == groupFilter }) groupFilter = 0L
+    }
     Column(modifier) {
+        if (groupId == 0L && groups.isNotEmpty()) {
+            LazyRow(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { FilterChip(groupFilter == 0L, { groupFilter = 0L }, label = { Text("👥 全部群組") }) }
+                items(groups, key = { it.id }) { g -> FilterChip(groupFilter == g.id, { groupFilter = g.id }, label = { Text(g.name) }) }
+            }
+        }
         LazyRow(contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            item { FilterChip(category == null, { category = null }, label = { Text("全部") }) }
+            item { FilterChip(category == null, { category = null }, label = { Text("全部類別") }) }
             items(MainCategory.entries) { m -> FilterChip(category == m.name, { category = m.name }, label = { Text("${m.emoji} ${m.label}") }) }
         }
-        Remote(groupId, load = { app.social.shares(groupId.takeIf { it > 0 }) }) { all, _ ->
-            val list = all.filter { category == null || it.category == category }
+        Remote(groupId to refresh, load = { app.social.shares(groupId.takeIf { it > 0 }) }) { all, _ ->
+            val list = all.filter {
+                (category == null || it.category == category) && (groupFilter == 0L || groupFilter in it.groupIds)
+            }
             if (list.isEmpty()) EmptyState("📦", "目前沒有共享物品。\n在物品頁面點「共享到群組」，群組成員就能看到")
             else LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
                 items(list, key = { it.id }) { s -> SharedRow(s) { open = s } }
             }
         }
     }
-    open?.let { s -> SharedItemDialog(s) { open = null } }
+    open?.let { s -> SharedItemDialog(s, onChanged = { refresh++ }) { open = null } }
 }
 
 @Composable
@@ -581,32 +600,139 @@ private fun SharedRow(s: SharedItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SharedItemDialog(s: SharedItem, onDismiss: () -> Unit) {
+private fun SharedItemDialog(s: SharedItem, onChanged: () -> Unit, onDismiss: () -> Unit) {
     val app = app()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var payload by remember { mutableStateOf(s.payload) }
+    var logs by remember { mutableStateOf<List<ShareLog>?>(null) }
+    var logError by remember { mutableStateOf<String?>(null) }
+    var action by remember { mutableStateOf<String?>(null) } // use / restock
+    var busy by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
+    fun str(k: String): String? = payload?.get(k)?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
+    val unit = str("unit").orEmpty()
+    val useCode = str("use_type_code")
+    val isPortion = useCode == "PORTION" || str("use_type") == "可使用 N 次"
+    LaunchedEffect(s.id, tick) {
+        try { logs = app.social.shareLogs(s.id); logError = null } catch (e: Throwable) { logError = friendlyError(e) }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(s.name) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (s.hasPhoto) AsyncImage(app.social.sharePhotoUrl(s.id), s.name, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)))
                 Spacer(Modifier.height(8.dp))
                 InfoRow("擁有者", s.owner.display)
                 InfoRow("類別", MainCategory.of(s.category).label + if (s.subCategory.isNotBlank()) " / ${s.subCategory}" else "")
-                InfoRow("品牌", s.str("brand"))
-                InfoRow("Size", s.str("size"))
-                InfoRow("剩餘", s.str("stock"))
-                InfoRow("狀態", s.str("status"))
-                InfoRow("購買日期", s.str("purchase_date"))
-                InfoRow("製造日期", s.str("mfg_date"))
-                InfoRow("有效期限", s.str("expiry_date"))
-                InfoRow("購買地點", s.str("purchase_place"))
-                InfoRow("存放位置", s.str("storage"))
-                InfoRow("附註", s.str("note"))
+                InfoRow("品牌", str("brand"))
+                InfoRow("Size", str("size"))
+                InfoRow("剩餘", str("stock"))
+                InfoRow("狀態", str("status"))
+                InfoRow("購買日期", str("purchase_date"))
+                InfoRow("製造日期", str("mfg_date"))
+                InfoRow("有效期限", str("expiry_date"))
+                // 分批的有效期限
+                val batches = runCatching { payload?.getAsJsonArray("batches") }.getOrNull()?.mapNotNull { e ->
+                    runCatching { e.asJsonObject }.getOrNull()?.let { o ->
+                        val left = o.get("left")?.takeIf { !it.isJsonNull }?.asDouble ?: 0.0
+                        val exp = o.get("expiry_date")?.takeIf { !it.isJsonNull }?.asString
+                        left to exp
+                    }
+                }.orEmpty().filter { it.first > 0.0001 }
+                if (batches.size > 1 || batches.any { it.second != null }) {
+                    InfoRow("庫存批次", batches.joinToString("\n") { (left, exp) ->
+                        "${com.lifeadmin.app.local.Item.fmt(left)} $unit · " + (exp?.let { "$it 到期" } ?: "無期限")
+                    })
+                }
+                InfoRow("購買地點", str("purchase_place"))
+                InfoRow("存放位置", str("storage"))
+                InfoRow("附註", str("note"))
                 InfoRow("更新時間", isoToLocal(s.updatedAt))
+
+                Spacer(Modifier.height(8.dp))
+                if (s.isMine) {
+                    Text("這是你的物品，請到「物品」頁使用或補貨，成員也會看到紀錄。", color = TextSoft, fontSize = 12.sp)
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { action = "use" }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("➖ 使用") }
+                        OutlinedButton(onClick = { action = "restock" }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("➕ 補充") }
+                    }
+                    Text("會記錄是你做的，並同步到 ${s.owner.display} 的手機", color = TextSoft, fontSize = 12.sp)
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Text("增減紀錄", fontWeight = FontWeight.Bold)
+                val l = logs
+                when {
+                    logError != null -> Text(logError!!, color = Danger, fontSize = 12.sp)
+                    l == null -> CircularProgressIndicator(Modifier.size(20.dp))
+                    l.isEmpty() -> Text("還沒有紀錄", color = TextSoft, fontSize = 13.sp)
+                    else -> l.take(50).forEach { g ->
+                        Column(Modifier.padding(vertical = 3.dp)) {
+                            Text("👤 ${g.user.display}  ${g.actionLabel} " +
+                                (if (g.action == "use") "×${com.lifeadmin.app.local.Item.fmt(g.amount)}" else "+${com.lifeadmin.app.local.Item.fmt(g.amount)} $unit"),
+                                fontSize = 13.sp)
+                            Text(listOfNotNull(isoToLocal(g.createdAt), g.expiryDate?.let { "有效期限 $it" }, g.note.ifBlank { null },
+                                if (!g.applied && g.user.id != s.owner.id) "（擁有者手機尚未同步）" else null).joinToString(" · "),
+                                color = TextSoft, fontSize = 12.sp)
+                        }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("關閉") } }
+    )
+
+    action?.let { act ->
+        MemberAdjustDialog(act, unit, isPortion, onDismiss = { action = null }) { amount, expiry, note ->
+            action = null
+            busy = true
+            scope.launch {
+                try {
+                    val r = app.social.adjustShare(s.id, act, amount, expiry, note)
+                    payload = r.payload ?: payload
+                    tick++
+                    onChanged()
+                    context.toast(if (act == "use") "已記錄使用" else "已記錄補充")
+                } catch (e: Throwable) {
+                    friendlyError(e)?.let(context::toast)
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+}
+
+/** 成員使用 / 補充共享物品 */
+@Composable
+private fun MemberAdjustDialog(
+    action: String, unit: String, isPortion: Boolean, onDismiss: () -> Unit,
+    onOk: (Double, java.time.LocalDate?, String) -> Unit
+) {
+    var amount by remember { mutableStateOf("1") }
+    var expiry by remember { mutableStateOf<java.time.LocalDate?>(null) }
+    var note by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (action == "use") "使用" else "補充") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' }.take(8) },
+                    label = { Text(if (action == "use") (if (isPortion) "使用幾次" else "使用多少$unit") else "補充多少$unit") },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                if (action == "restock") DateField("這批的有效期限", expiry, { expiry = it })
+                OutlinedTextField(note, { note = it.take(100) }, label = { Text("備註（選填）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { amount.toDoubleOrNull()?.takeIf { it > 0 }?.let { onOk(it, expiry, note) } }) { Text("確定") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
     )
 }
 

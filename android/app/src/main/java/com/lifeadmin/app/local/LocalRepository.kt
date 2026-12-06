@@ -89,10 +89,16 @@ class LocalRepository(context: Context, val userId: Long) {
             db.insertOrThrow("items", null, cv)
         } else {
             db.update("items", cv, "id = ?", arrayOf(item.id.toString()))
+            reconcileBatches(item)
             item.id
         }
         changed()
         id
+    }
+
+    suspend fun itemByUuid(uuid: String): Item? = io {
+        db.rawQuery("SELECT * FROM items WHERE uuid = ?", arrayOf(uuid.lowercase())).use { c -> if (c.moveToFirst()) readItem(c) else null }
+            ?: db.rawQuery("SELECT * FROM items WHERE uuid = ? COLLATE NOCASE", arrayOf(uuid)).use { c -> if (c.moveToFirst()) readItem(c) else null }
     }
 
     /** 用過的存放位置（新的在前），附上該位置最近一張照片，供編輯時快速選用 */
@@ -113,7 +119,7 @@ class LocalRepository(context: Context, val userId: Long) {
      *  - 可使用 N 次：剩餘次數 - amount，0 → 已用完
      *  - 可重複使用：使用次數 + 1
      */
-    suspend fun useItem(id: Long, amount: Double = 1.0, note: String = "", at: Long = System.currentTimeMillis()): Item? = io {
+    suspend fun useItem(id: Long, amount: Double = 1.0, note: String = "", at: Long = System.currentTimeMillis(), actor: String = ""): Item? = io {
         val it = readItemSync(id) ?: return@io null
         if (it.status != ItemStatus.ACTIVE) return@io it
         var u = it.copy(useCount = it.useCount + 1, lastUsedAt = at)
@@ -129,24 +135,189 @@ class LocalRepository(context: Context, val userId: Long) {
             }
             UseType.REUSABLE -> {}
         }
+        if (it.useType != UseType.REUSABLE && hasBatchRows(id)) {
+            // 先用最早到期的那一批
+            deductBatches(id, if (it.useType == UseType.PORTION && it.portions > 0) amount / it.portions else amount)
+            u = withBatchExpiry(u)
+        }
         writeItem(u)
-        log(id, UsageAction.USE, amount, note, at)
-        if (u.status == ItemStatus.USED_UP) log(id, UsageAction.USED_UP, 0.0, "", at)
+        log(id, UsageAction.USE, amount, note, at, actor = actor)
+        if (u.status == ItemStatus.USED_UP) log(id, UsageAction.USED_UP, 0.0, "", at, actor = actor)
         changed()
         u
     }
 
-    /** 補貨：增加數量（PORTION 同時增加可用次數） */
-    suspend fun restock(id: Long, units: Double, note: String = ""): Item? = io {
+    /**
+     * 補貨：增加數量（PORTION 同時增加可用次數），並記成一個新的庫存批次（可有自己的有效期限）。
+     * 第一次補貨時，原有的庫存會先自動建成一批「原有庫存」。
+     */
+    suspend fun restock(
+        id: Long, units: Double, note: String = "", expiry: LocalDate? = null, purchaseDate: LocalDate? = null,
+        place: String = "", price: Double? = null, actor: String = ""
+    ): Item? = io {
         val it = readItemSync(id) ?: return@io null
-        val u = when (it.useType) {
+        ensureBaseBatch(it)
+        insertBatch(ItemBatch(itemId = id, left = units, expiryDate = expiry, purchaseDate = purchaseDate,
+            place = place.trim(), price = price, note = note.trim()))
+        var u = when (it.useType) {
             UseType.PORTION -> it.copy(quantity = it.quantity + units, remaining = it.remaining + units * it.portions)
             else -> it.copy(quantity = it.quantity + units)
         }.copy(status = ItemStatus.ACTIVE)
+        u = withBatchExpiry(u)
         writeItem(u)
-        log(id, UsageAction.RESTOCK, units, note)
+        log(id, UsageAction.RESTOCK, units, note, expiry = expiry, place = place.trim(), price = price, actor = actor)
         changed()
         u
+    }
+
+    // ---------- 庫存批次 ----------
+
+    suspend fun batches(itemId: Long): List<ItemBatch> = io { batchesSync(itemId) }
+
+    /** 修改某一批的有效期限 */
+    suspend fun setBatchExpiry(batchId: Long, expiry: LocalDate?) = io {
+        val b = batchSync(batchId) ?: return@io
+        db.execSQL("UPDATE item_batches SET expiry_date = ? WHERE id = ?", arrayOf(expiry?.toString(), batchId))
+        readItemSync(b.itemId)?.let { writeItem(withBatchExpiry(it)) }
+        db.execSQL("UPDATE items SET share_dirty = 1 WHERE id = ? AND shared = 1", arrayOf(b.itemId))
+        changed()
+    }
+
+    /** 丟棄整批（例如過期）：扣掉該批剩餘數量並記錄 */
+    suspend fun discardBatch(batchId: Long, note: String = ""): Item? = io {
+        val b = batchSync(batchId) ?: return@io null
+        val it = readItemSync(b.itemId) ?: return@io null
+        db.execSQL("UPDATE item_batches SET left_qty = 0 WHERE id = ?", arrayOf(batchId))
+        var u = when (it.useType) {
+            UseType.PORTION -> {
+                val r = (it.remaining - b.left * it.portions).coerceAtLeast(0.0)
+                it.copy(remaining = r, quantity = if (it.portions > 0) kotlin.math.ceil(r / it.portions) else it.quantity)
+            }
+            else -> it.copy(quantity = (it.quantity - b.left).coerceAtLeast(0.0))
+        }
+        val empty = if (u.useType == UseType.PORTION) u.remaining <= 0.0 else u.quantity <= 0.0
+        if (empty) u = u.copy(status = ItemStatus.DISCARDED)
+        u = withBatchExpiry(u)
+        writeItem(u)
+        log(it.id, UsageAction.DISCARD, b.left, note.ifBlank { "丟棄一批" + (b.expiryDate?.let { d -> "（$d 到期）" } ?: "") },
+            expiry = b.expiryDate)
+        changed()
+        u
+    }
+
+    private fun batchesSync(itemId: Long): List<ItemBatch> =
+        db.rawQuery(
+            "SELECT * FROM item_batches WHERE item_id = ? AND left_qty > 0.0001 " +
+                "ORDER BY CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END, expiry_date, created_at, id",
+            arrayOf(itemId.toString())
+        ).use { c -> c.map(::readBatch) }
+
+    private fun batchSync(id: Long): ItemBatch? =
+        db.rawQuery("SELECT * FROM item_batches WHERE id = ?", arrayOf(id.toString())).use { c -> if (c.moveToFirst()) readBatch(c) else null }
+
+    private fun hasBatchRows(itemId: Long): Boolean =
+        db.rawQuery("SELECT 1 FROM item_batches WHERE item_id = ? LIMIT 1", arrayOf(itemId.toString())).use { it.moveToFirst() }
+
+    /** 目前庫存換算成「單位」 */
+    private fun stockUnits(i: Item): Double = when (i.useType) {
+        UseType.PORTION -> if (i.portions > 0) i.remaining / i.portions else i.quantity
+        else -> i.quantity
+    }
+
+    private fun insertBatch(b: ItemBatch) {
+        val cv = ContentValues().apply {
+            put("item_id", b.itemId); put("left_qty", b.left); put("expiry_date", b.expiryDate?.toString())
+            put("purchase_date", b.purchaseDate?.toString()); put("place", b.place); put("price", b.price)
+            put("note", b.note); put("created_at", b.createdAt)
+        }
+        db.insertOrThrow("item_batches", null, cv)
+    }
+
+    /** 第一次分批時，把原本的庫存建成一批 */
+    private fun ensureBaseBatch(i: Item) {
+        if (hasBatchRows(i.id)) return
+        val units = stockUnits(i)
+        if (units <= 0.0001) return
+        insertBatch(ItemBatch(itemId = i.id, left = units, expiryDate = i.expiryDate, purchaseDate = i.purchaseDate,
+            place = i.purchasePlace, price = i.price, note = "原有庫存", createdAt = i.createdAt))
+    }
+
+    private fun deductBatches(itemId: Long, units: Double) {
+        var left = units
+        for (b in batchesSync(itemId)) {
+            if (left <= 0.0001) break
+            val d = minOf(b.left, left)
+            db.execSQL("UPDATE item_batches SET left_qty = ? WHERE id = ?", arrayOf(b.left - d, b.id))
+            left -= d
+        }
+    }
+
+    /** 物品的有效期限 = 還有剩的批次中最早到期的 */
+    private fun withBatchExpiry(u: Item): Item {
+        val active = batchesSync(u.id)
+        if (active.isEmpty()) return u
+        return u.copy(expiryDate = active.mapNotNull { it.expiryDate }.minOrNull())
+    }
+
+    /** 在編輯頁直接改數量時，讓批次合計跟著調整 */
+    private fun reconcileBatches(i: Item) {
+        if (!hasBatchRows(i.id)) return
+        val total = batchesSync(i.id).sumOf { it.left }
+        val target = if (i.useType == UseType.REUSABLE) i.quantity else stockUnits(i)
+        when {
+            target < total - 0.0001 -> deductBatches(i.id, total - target)
+            target > total + 0.0001 -> db.execSQL(
+                "UPDATE item_batches SET left_qty = left_qty + ? WHERE id = (SELECT id FROM item_batches WHERE item_id = ? ORDER BY created_at DESC, id DESC LIMIT 1)",
+                arrayOf(target - total, i.id)
+            )
+        }
+        readItemSync(i.id)?.let { cur ->
+            val fixed = withBatchExpiry(cur)
+            if (fixed.expiryDate != cur.expiryDate) db.execSQL("UPDATE items SET expiry_date = ? WHERE id = ?", arrayOf(fixed.expiryDate?.toString(), i.id))
+        }
+    }
+
+    private fun readBatch(c: Cursor): ItemBatch {
+        fun col(n: String) = c.getColumnIndexOrThrow(n)
+        fun date(n: String) = c.getStringOrNull(col(n))?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        return ItemBatch(
+            id = c.getLong(col("id")), itemId = c.getLong(col("item_id")), left = c.getDouble(col("left_qty")),
+            expiryDate = date("expiry_date"), purchaseDate = date("purchase_date"), place = c.getString(col("place")),
+            price = col("price").let { if (c.isNull(it)) null else c.getDouble(it) }, note = c.getString(col("note")),
+            createdAt = c.getLong(col("created_at"))
+        )
+    }
+
+    // ---------- 紀錄搜尋 ----------
+
+    enum class LogFilter(val label: String, val actions: Set<UsageAction>?) {
+        ALL("全部", null),
+        RESTOCK("補貨", setOf(UsageAction.RESTOCK)),
+        USE("使用", setOf(UsageAction.USE)),
+        OTHER("用完 / 丟棄 / 其他", setOf(UsageAction.USED_UP, UsageAction.BROKEN, UsageAction.DISCARD, UsageAction.GIVE, UsageAction.RESTORE))
+    }
+
+    /** 搜尋所有物品的使用 / 補貨紀錄（物品名稱、品牌、備註、購買地點、有效期限、成員名稱） */
+    suspend fun searchLogs(query: String, filter: LogFilter, limit: Int = 300): List<LogRecord> = io {
+        val where = mutableListOf<String>()
+        val args = mutableListOf<String>()
+        if (query.isNotBlank()) {
+            where += "(i.name LIKE ? OR i.brand LIKE ? OR l.note LIKE ? OR l.place LIKE ? OR l.actor LIKE ? OR l.expiry_date LIKE ?)"
+            val q = "%${query.trim()}%"
+            repeat(6) { args += q }
+        }
+        filter.actions?.let { a -> where += "l.action IN (${a.joinToString(",") { "'${it.name}'" }})" }
+        val sql = "SELECT l.*, i.name AS i_name, i.brand AS i_brand, i.main AS i_main, i.unit AS i_unit FROM usage_logs l " +
+            "JOIN items i ON i.id = l.item_id" + (if (where.isEmpty()) "" else " WHERE " + where.joinToString(" AND ")) +
+            " ORDER BY l.at DESC, l.id DESC LIMIT $limit"
+        db.rawQuery(sql, args.toTypedArray()).use { c ->
+            c.map {
+                val title = listOf(it.getString(it.getColumnIndexOrThrow("i_brand")), it.getString(it.getColumnIndexOrThrow("i_name")))
+                    .filter { t -> t.isNotBlank() }.joinToString(" ")
+                LogRecord(readLog(it), title, MainCategory.of(it.getString(it.getColumnIndexOrThrow("i_main"))),
+                    it.getString(it.getColumnIndexOrThrow("i_unit")))
+            }
+        }
     }
 
     /** 標記損壞 / 丟棄 / 送人 / 恢復使用 */
@@ -167,10 +338,8 @@ class LocalRepository(context: Context, val userId: Long) {
     }
 
     suspend fun usageLogs(itemId: Long): List<UsageLog> = io {
-        db.rawQuery("SELECT id, item_id, at, action, amount, note FROM usage_logs WHERE item_id = ? ORDER BY at DESC, id DESC LIMIT 200",
-            arrayOf(itemId.toString())).use { c ->
-            c.map { UsageLog(it.getLong(0), it.getLong(1), it.getLong(2), UsageAction.of(it.getString(3)), it.getDouble(4), it.getString(5)) }
-        }
+        db.rawQuery("SELECT * FROM usage_logs WHERE item_id = ? ORDER BY at DESC, id DESC LIMIT 200",
+            arrayOf(itemId.toString())).use { c -> c.map(::readLog) }
     }
 
     suspend fun deleteUsageLog(id: Long) = io { db.delete("usage_logs", "id = ?", arrayOf(id.toString())); changed() }
@@ -318,9 +487,13 @@ class LocalRepository(context: Context, val userId: Long) {
         db.update("items", itemValues(i.copy(updatedAt = System.currentTimeMillis())), "id = ?", arrayOf(i.id.toString()))
     }
 
-    private fun log(itemId: Long, action: UsageAction, amount: Double, note: String, at: Long = System.currentTimeMillis()) {
+    private fun log(
+        itemId: Long, action: UsageAction, amount: Double, note: String, at: Long = System.currentTimeMillis(),
+        expiry: LocalDate? = null, place: String = "", price: Double? = null, actor: String = ""
+    ) {
         val cv = ContentValues().apply {
             put("item_id", itemId); put("at", at); put("action", action.name); put("amount", amount); put("note", note)
+            put("expiry_date", expiry?.toString()); put("place", place); put("price", price); put("actor", actor)
         }
         db.insert("usage_logs", null, cv)
         // 共享中的物品：數量 / 狀態有變，標記需重新上傳
@@ -337,6 +510,18 @@ class LocalRepository(context: Context, val userId: Long) {
         put("price", i.price); put("note", i.note.trim()); put("eco_sole", if (i.ecoSole) 1 else 0); put("low_stock", i.lowStock)
         put("shared", if (i.shared) 1 else 0); put("share_groups", i.shareGroups.joinToString(","))
         put("share_dirty", if (i.shareDirty) 1 else 0); put("updated_at", i.updatedAt)
+    }
+
+    private fun readLog(c: Cursor): UsageLog {
+        fun col(n: String) = c.getColumnIndexOrThrow(n)
+        return UsageLog(
+            id = c.getLong(col("id")), itemId = c.getLong(col("item_id")), at = c.getLong(col("at")),
+            action = UsageAction.of(c.getString(col("action"))), amount = c.getDouble(col("amount")), note = c.getString(col("note")),
+            expiryDate = c.getStringOrNull(col("expiry_date"))?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            place = c.getString(col("place")),
+            price = col("price").let { if (c.isNull(it)) null else c.getDouble(it) },
+            actor = c.getString(col("actor"))
+        )
     }
 
     private fun readItem(c: Cursor): Item {

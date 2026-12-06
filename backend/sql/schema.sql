@@ -194,3 +194,50 @@ CREATE TABLE IF NOT EXISTS conversation_reads (
   PRIMARY KEY (user_id, conv),
   CONSTRAINT fk_cr_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='訊息已讀位置';
+
+-- ----------------------------------------------------------
+-- 9. 共享物品的增減紀錄：群組成員可「使用 / 補充」共享物品，
+--    伺服器先更新快照（大家立即看得到），擁有者 APP 之後取回並套用到手機上的物品（applied = 1）。
+--    擁有者自己的增減也會記在這裡（applied = 1），讓成員看得到完整紀錄。
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS shared_item_logs (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  item_id     BIGINT UNSIGNED NOT NULL,
+  user_id     BIGINT UNSIGNED NOT NULL COMMENT '誰做的',
+  action      VARCHAR(16)     NOT NULL COMMENT 'use / restock',
+  amount      DECIMAL(12,2)   NOT NULL,
+  expiry_date DATE            NULL     COMMENT '補充時這批的有效期限',
+  note        VARCHAR(200)    NOT NULL DEFAULT '',
+  applied     TINYINT         NOT NULL DEFAULT 0 COMMENT '擁有者手機是否已套用',
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_item (item_id, id),
+  KEY idx_pending (applied, item_id),
+  CONSTRAINT fk_sil_item FOREIGN KEY (item_id) REFERENCES shared_items (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sil_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='共享物品增減紀錄';
+
+-- ----------------------------------------------------------
+-- 10. 群組共用行事曆：群組成員都看得到、都能新增；建立者或群組建立者可修改 / 刪除
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS group_events (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  group_id    BIGINT UNSIGNED NOT NULL,
+  creator_id  BIGINT UNSIGNED NOT NULL,
+  title       VARCHAR(100)    NOT NULL,
+  kind        VARCHAR(8)      NOT NULL DEFAULT 'EVENT' COMMENT 'EVENT 行程 / TASK 工作',
+  start_at    BIGINT          NOT NULL COMMENT 'epoch 毫秒',
+  end_at      BIGINT          NULL,
+  all_day     TINYINT         NOT NULL DEFAULT 0,
+  remind_min  INT             NOT NULL DEFAULT -1 COMMENT '提前幾分鐘提醒，-1 不提醒',
+  location    VARCHAR(100)    NOT NULL DEFAULT '',
+  note        VARCHAR(1000)   NOT NULL DEFAULT '',
+  done        TINYINT         NOT NULL DEFAULT 0,
+  updated_by  BIGINT UNSIGNED NULL,
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_group_start (group_id, start_at),
+  CONSTRAINT fk_ge_group FOREIGN KEY (group_id) REFERENCES user_groups (id) ON DELETE CASCADE,
+  CONSTRAINT fk_ge_creator FOREIGN KEY (creator_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='群組共用行事曆';

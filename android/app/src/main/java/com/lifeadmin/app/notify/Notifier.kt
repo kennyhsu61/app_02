@@ -20,9 +20,11 @@ object Notifier {
     const val CH_EVENT = "event"
     const val CH_MESSAGE = "message"
     const val CH_STOCK = "low_stock"
+    const val CH_SHARE = "shared_items"
 
     /** 點通知後要開啟的頁面（MainActivity 讀取） */
     const val EXTRA_ROUTE = "route"
+    const val EXTRA_ROUTE_TOKEN = "route_token"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -32,7 +34,8 @@ object Notifier {
             NotificationChannel(CH_ECO, "環保鞋底提醒", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "環保鞋底的鞋子太久沒穿時提醒（約每月一次）" },
             NotificationChannel(CH_EVENT, "行事曆提醒", NotificationManager.IMPORTANCE_HIGH).apply { description = "行程與工作提醒" },
             NotificationChannel(CH_MESSAGE, "訊息", NotificationManager.IMPORTANCE_HIGH).apply { description = "好友與群組的新訊息" },
-            NotificationChannel(CH_STOCK, "補貨提醒", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "數量低於設定值時提醒補貨" }
+            NotificationChannel(CH_STOCK, "補貨提醒", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "數量低於設定值時提醒補貨" },
+            NotificationChannel(CH_SHARE, "共享物品", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "群組成員使用或補充你共享的物品" }
         ).forEach { nm.createNotificationChannel(it) }
     }
 
@@ -45,7 +48,10 @@ object Notifier {
         if (!canNotify(context)) return
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            route?.let { putExtra(EXTRA_ROUTE, it) }
+            route?.let {
+                putExtra(EXTRA_ROUTE, it)
+                putExtra(EXTRA_ROUTE_TOKEN, (context.applicationContext as com.lifeadmin.app.App).device.routeToken)
+            }
         }
         val pi = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(context, channel)

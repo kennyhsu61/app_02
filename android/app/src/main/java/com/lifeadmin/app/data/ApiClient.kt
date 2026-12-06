@@ -6,6 +6,7 @@ import com.lifeadmin.app.data.model.TokenPair
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.Authenticator
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -43,6 +44,7 @@ class ApiClient(
     private val refreshLock = Any()
     private val json = "application/json; charset=utf-8".toMediaType()
     private val refreshUrl = baseUrl.trimEnd('/') + "/api/v1/auth/refresh"
+    private val apiOrigin = baseUrl.toHttpUrl()
 
     private val baseHttp = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -50,11 +52,12 @@ class ApiClient(
         .writeTimeout(20, TimeUnit.SECONDS)
         .build()
 
-    /** 自動加上 Access Token（登入類 API 除外） */
+    /** 自動加上 Access Token（登入類 API 除外）；只送給自家 API 主機，避免載入其他網址時外洩 */
     private val authInterceptor = Interceptor { chain ->
         val req = chain.request()
         val path = req.url.encodedPath
-        val needsAuth = !path.contains("/api/v1/auth/") || path.endsWith("/auth/logout")
+        val sameOrigin = req.url.scheme == apiOrigin.scheme && req.url.host == apiOrigin.host && req.url.port == apiOrigin.port
+        val needsAuth = sameOrigin && (!path.contains("/api/v1/auth/") || path.endsWith("/auth/logout"))
         val token = tokenStore.accessToken
         if (needsAuth && token != null) {
             chain.proceed(req.newBuilder().header("Authorization", "Bearer $token").build())

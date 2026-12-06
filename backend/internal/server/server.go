@@ -95,6 +95,16 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("PUT /api/v1/shares/{uuid}", s.auth(s.handleUpsertShare))
 	mux.Handle("DELETE /api/v1/shares/{uuid}", s.auth(s.handleDeleteShare))
 	mux.Handle("GET /api/v1/shares/{id}/photo", s.auth(s.handleSharePhoto))
+	mux.Handle("GET /api/v1/shares/{ref}/logs", s.auth(s.handleListShareLogs))
+	mux.Handle("POST /api/v1/shares/{ref}/logs", s.auth(s.handleAddShareLog))
+	mux.Handle("GET /api/v1/shares/pending", s.auth(s.handlePendingShareLogs))
+	mux.Handle("POST /api/v1/shares/pending/ack", s.auth(s.handleAckShareLogs))
+
+	// 群組共用行事曆
+	mux.Handle("GET /api/v1/group-events", s.auth(s.handleListGroupEvents))
+	mux.Handle("POST /api/v1/group-events", s.auth(s.handleCreateGroupEvent))
+	mux.Handle("PATCH /api/v1/group-events/{id}", s.auth(s.handleUpdateGroupEvent))
+	mux.Handle("DELETE /api/v1/group-events/{id}", s.auth(s.handleDeleteGroupEvent))
 
 	// 訊息
 	mux.Handle("GET /api/v1/conversations", s.auth(s.handleListConversations))
@@ -169,6 +179,11 @@ func (s *Server) auth(h http.HandlerFunc) http.Handler {
 			s.fail(w, errUnavailable)
 			return
 		}
+		// 每個帳號的總請求量上限（防止被盜用的 Token 或異常程式大量抓取 / 灌資料）
+		if e := s.rateLimit(r.Context(), "rl:api:user:"+itoa(uid), 600, time.Minute); e != nil {
+			s.fail(w, *e)
+			return
+		}
 		ctx := context.WithValue(r.Context(), ctxAuthKey{}, authInfo{UserID: uid, SessionID: claims.SessionID})
 		h(w, r.WithContext(ctx))
 	})
@@ -183,6 +198,21 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		if r.TLS != nil {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// LANOnly 只允許本機 / 區網（私有 IP）來源，用於明文 HTTP 埠。
+// 以 TCP 連線來源判斷，不採信 X-Forwarded-For（可被偽造）。
+func (s *Server) LANOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		ip := net.ParseIP(host)
+		if err != nil || ip == nil || !(ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()) {
+			s.log.Warn("blocked non-LAN plain HTTP", "ip", host, "path", r.URL.Path)
+			s.fail(w, apiError{http.StatusForbidden, CodeForbidden, "請使用 HTTPS 連線", 0})
+			return
 		}
 		next.ServeHTTP(w, r)
 	})

@@ -43,8 +43,10 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+    var itemsMain by rememberSaveable { mutableStateOf<String?>(null) } // 從首頁點分類時，物品頁要切到的大類別
     var unread by remember { mutableIntStateOf(0) }
     var inviteResult by remember { mutableStateOf<String?>(null) }
+    var inviteConfirm by remember { mutableStateOf<String?>(null) }
 
     val notifyPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var started by rememberSaveable { mutableStateOf(false) } // 從其他頁返回時不重複執行
@@ -67,12 +69,7 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
     LaunchedEffect(pendingInvite) {
         val code = pendingInvite ?: return@LaunchedEffect
         app.pendingInvite.value = null
-        inviteResult = try {
-            val r = app.social.acceptInvite(code)
-            if (r.already) "你和 ${r.friend.display} 已經是好友了" else "已和 ${r.friend.display} 成為好友！"
-        } catch (e: Throwable) {
-            friendlyError(e)
-        }
+        inviteConfirm = code
     }
     val pendingRoute by app.pendingRoute.collectAsState()
     LaunchedEffect(pendingRoute) {
@@ -115,8 +112,8 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
-                Tabs.HOME -> HomeScreen(nav, onTab = { tab = it })
-                Tabs.ITEMS -> ItemsScreen(nav)
+                Tabs.HOME -> HomeScreen(nav, onTab = { tab = it }, onCategory = { m -> itemsMain = m.name; tab = Tabs.ITEMS })
+                Tabs.ITEMS -> ItemsScreen(nav, requestedMain = itemsMain, onRequestHandled = { itemsMain = null })
                 Tabs.OUTFIT -> OutfitScreen(nav)
                 Tabs.CALENDAR -> CalendarScreen(nav)
                 Tabs.SOCIAL -> SocialScreen(nav, onUnreadChanged = { unread = it })
@@ -124,6 +121,27 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
         }
     }
 
+    inviteConfirm?.let { code ->
+        AlertDialog(
+            onDismissRequest = { inviteConfirm = null },
+            title = { Text("加好友") },
+            text = { Text("你開啟了一個好友邀請連結。\n確定要接受並加對方為好友嗎？\n（只接受你認識的人傳來的 QR Code）") },
+            confirmButton = {
+                TextButton(onClick = {
+                    inviteConfirm = null
+                    scope.launch {
+                        inviteResult = try {
+                            val r = app.social.acceptInvite(code)
+                            if (r.already) "你和 ${r.friend.display} 已經是好友了" else "已和 ${r.friend.display} 成為好友！"
+                        } catch (e: Throwable) {
+                            friendlyError(e)
+                        }
+                    }
+                }) { Text("接受") }
+            },
+            dismissButton = { TextButton(onClick = { inviteConfirm = null }) { Text("取消") } }
+        )
+    }
     inviteResult?.let { msg ->
         AlertDialog(onDismissRequest = { inviteResult = null }, title = { Text("加好友") }, text = { Text(msg) },
             confirmButton = { TextButton(onClick = { inviteResult = null }) { Text("好") } })
@@ -133,7 +151,7 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
 // ---------- 首頁 ----------
 
 @Composable
-fun HomeScreen(nav: NavHostController, onTab: (Int) -> Unit) {
+fun HomeScreen(nav: NavHostController, onTab: (Int) -> Unit, onCategory: (MainCategory) -> Unit) {
     val app = app()
     val local = remember { app.local() }
     val changes by local.changes.collectAsState()
@@ -164,7 +182,7 @@ fun HomeScreen(nav: NavHostController, onTab: (Int) -> Unit) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(MainCategory.entries) { m ->
                     Card(
-                        Modifier.width(92.dp).clickable { onTab(Tabs.ITEMS) },
+                        Modifier.width(92.dp).clickable { onCategory(m) },
                         colors = CardDefaults.cardColors(containerColor = Color.White)
                     ) {
                         Column(Modifier.padding(12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

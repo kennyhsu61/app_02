@@ -68,6 +68,9 @@ copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 | 5 | 物品存手機 SQLite，離線可用 | 每個帳號一個 `life_<id>.db`；已登入時開啟 APP 不需網路（有設定指紋則以指紋在本機解鎖） |
 | 6 | 拍照或選手機照片 | 照片自動轉正、縮小後存在 APP 私有目錄 |
 | 7 | 個人行事曆、安排工作 | 月曆（標示行程與物品到期日）、行程 / 工作待辦（可打勾完成）、提前提醒 |
+| 14 | 補貨時記錄新的有效期限，可記錄與搜尋 | 物品頁「＋ 補貨」可填這批的數量、有效期限、購買日期 / 地點 / 價格；同一物品分「庫存批次」管理，使用時先扣最早到期的，物品有效期限自動取最早的一批；可修改或丟棄單一批次。物品頁「🧾 紀錄」可搜尋所有使用 / 補貨紀錄（物品、地點、有效期限、成員），並加總花費 |
+| 15 | 共享成員可增減共享物品，系統記錄是誰 | 共享物品詳情有「➖ 使用」「➕ 補充」；伺服器立即更新快照並記錄成員，擁有者手機約 15 分鐘內（或打開物品頁時）同步套用並通知；成員與擁有者都看得到完整增減紀錄 |
+| 16 | 社群共用行事曆 | 行事曆新增時可選「個人」或某個群組；群組成員都看得到、都能新增，建立者或群組建立者可修改 / 刪除，「工作」大家都能勾完成；依群組顯示顏色並可篩選；群組行程也會提醒 |
 | 8 | 會員登入、指紋登入（一組）、E-Mail 必填、電話選填 | Argon2id 密碼雜湊 + PoW 防機器人 + 失敗鎖定；指紋金鑰存手機安全硬體，每帳號一組（重新設定會取代舊的）；可修改會員資料與密碼 |
 | 9 | 分享給其他會員、組群組 | 群組類型：家庭 / 親友 / 朋友 / 其他；建立者可加入/移除成員、改名、解散；成員可退出 |
 | 10 | 指定物品分享給群組，存 MySQL，擁有者可隨時停止 | 物品頁「共享到群組」→ 上傳快照（含照片）到 MySQL；可變更群組或停止共享；物品數量變動會自動同步；離線時記下來，連線後補送 |
@@ -98,6 +101,11 @@ copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 | GET | `/api/v1/shares/mine` | 我共享出去的物品 |
 | PUT / DELETE | `/api/v1/shares/{uuid}` | 共享（含照片）/ 停止共享 |
 | GET | `/api/v1/shares/{id}/photo` | 共享照片（需為擁有者或同群組） |
+| GET / POST | `/api/v1/shares/{id 或 uuid}/logs` | 增減紀錄 / 成員使用或補充 `{action: use\|restock, amount, expiry_date?, note?}` |
+| GET | `/api/v1/shares/pending` | 擁有者尚未套用的成員增減 |
+| POST | `/api/v1/shares/pending/ack` | 擁有者回報已套用 `{ids}` |
+| GET / POST | `/api/v1/group-events?from=&to=` | 群組共用行事曆（毫秒時間） / 新增 |
+| PATCH / DELETE | `/api/v1/group-events/{id}` | 修改（或只改 `done`）/ 刪除 |
 | GET | `/api/v1/conversations`、`/api/v1/unread` | 對話清單 / 未讀 |
 | GET/POST | `/api/v1/messages` | 讀取（`conv=g:1` 或 `u:1:2`，`after` / `before`）/ 傳送 |
 | POST | `/api/v1/conversations/read` | 標記已讀 |
@@ -107,3 +115,24 @@ copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 - `backend/config.yaml`、`certs/server.key`、`android/keystore*` 含密碼或私鑰，勿外流（已加入 `.gitignore`）。
 - MySQL 主機在公網，建議在防火牆只允許後端主機 IP 連 3306，並為此 APP 建立只有 `life_admin` 權限的帳號。
 - 共享物品照片存在 `backend/uploads/`，搬移伺服器時要一起搬。
+
+### 已實作的防護
+
+| 位置 | 防護 |
+|---|---|
+| 服務端 | 明文 HTTP（8081）只接受區網 / 本機來源（依實際連線 IP 判斷，偽造 `X-Forwarded-For` 無效）；外網一律走 HTTPS 8444 |
+| 服務端 | 每位使用者 API 總量限流 600 次/分；登入、註冊、驗證碼、訊息等另有個別限流（Redis 故障時拒絕） |
+| 服務端 | 上傳照片需能解析為 JPEG/PNG，尺寸 1–6000 px（擋偽裝檔頭的惡意檔案） |
+| 服務端 | 參數化 SQL、群組/訊息/共享/照片皆驗證權限、Argon2id + PoW + 失敗鎖定、Refresh Token 輪替與重用偵測、TLS ≥ 1.2、安全標頭 |
+| APP | Access Token 只送給自家 API 主機（同 scheme/host/port） |
+| APP | 通知點開的頁面需帶本機隨機驗證碼，其他 APP 偽造的 Intent 不接受 |
+| APP | 好友邀請連結需使用者確認後才接受 |
+| APP | 設定指紋後，APP 在背景超過 5 分鐘回來需重新驗證指紋 |
+| APP | Token 存 EncryptedSharedPreferences、指紋金鑰在安全硬體、`allowBackup=false`、正式版憑證釘選 |
+
+### 建議（需手動處理）
+
+- MySQL 連線目前 `tls=skip-verify`，建議改用 CA 驗證，並以防火牆限制 3306 來源。
+- `config.yaml` 檔案權限只給執行服務的帳號讀取。
+- 測試版 APK（debuggable、明文 HTTP）僅限區網測試，勿對外散佈。
+- 手機本機資料庫與照片未加密；若手機可能遺失 / 被 root，可考慮 SQLCipher。

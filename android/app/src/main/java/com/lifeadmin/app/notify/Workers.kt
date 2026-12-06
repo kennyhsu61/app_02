@@ -93,11 +93,43 @@ class EventReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
     }
 }
 
-/** 約每 15 分鐘檢查一次新訊息（APP 未開啟時） */
+/** 行程時間文字（提醒用） */
+private fun whenText(e: CalendarEvent): String {
+    val time = Instant.ofEpochMilli(e.startAt).atZone(ZoneId.systemDefault())
+    return (if (e.allDay) time.format(DateTimeFormatter.ofPattern("M/d（全天）")) else time.format(DateTimeFormatter.ofPattern("M/d HH:mm"))) +
+        (if (e.location.isNotBlank()) "  @${e.location}" else "") + (if (e.note.isNotBlank()) "\n${e.note}" else "")
+}
+
+/** 群組行程的提醒（內容在排程時帶入，行程修改 / 刪除時會重新排程或取消） */
+class GroupEventReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val id = inputData.getLong("id", 0)
+        Notifier.show(applicationContext, Notifier.CH_EVENT, 600_000 + id.toInt(),
+            inputData.getString("title").orEmpty(), inputData.getString("text").orEmpty(), "calendar")
+        return Result.success()
+    }
+}
+
+/**
+ * 與伺服器同步（約每 15 分鐘，APP 開著或關著都會跑）：
+ *  1. 成員對我共享物品的使用 / 補充 → 套用到手機並通知
+ *  2. 群組行事曆 → 重新排程提醒
+ *  3. 新訊息通知（APP 未開啟時）
+ */
 class MessageWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as App
-        if (!app.auth.isLoggedIn || app.isForeground) return Result.success()
+        if (!app.auth.isLoggedIn) return Result.success()
+        app.localOrNull()?.let { local ->
+            runCatching { app.social.syncAdjustments(local) }.getOrNull()?.forEach { a ->
+                val verb = if (a.action == "use") "使用了" else "補充了"
+                Notifier.show(applicationContext, Notifier.CH_SHARE, 700_000 + a.itemId.toInt(),
+                    "📦 ${a.who} $verb「${a.itemTitle}」", "$verb ${com.lifeadmin.app.local.Item.fmt(a.amount)} ${if (a.action == "use") "" else a.unit}".trim(),
+                    "item:${a.itemId}")
+            }
+        }
+        Scheduler.refreshGroupReminders(applicationContext)
+        if (app.isForeground) return Result.success()
         val me = app.auth.currentUserId
         val unread = runCatching { app.social.unread() }.getOrNull() ?: return Result.success()
         val lastNotified = app.device.lastNotifiedMessageId
@@ -161,4 +193,37 @@ object Scheduler {
     }
 
     fun cancelEvent(context: Context, id: Long) = WorkManager.getInstance(context).cancelUniqueWork("event_$id")
+
+    private fun remindAt(e: CalendarEvent): Long {
+        val base = if (e.allDay) {
+            Instant.ofEpochMilli(e.startAt).atZone(ZoneId.systemDefault()).toLocalDate().atTime(9, 0)
+                .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        } else e.startAt
+        return base - e.remindMin * 60_000L
+    }
+
+    /** 取回近期的群組行程並排程提醒；已刪除或改成不提醒的會取消 */
+    suspend fun refreshGroupReminders(context: Context) {
+        val app = context.applicationContext as App
+        if (!app.auth.isLoggedIn) return
+        val now = System.currentTimeMillis()
+        val events = runCatching { app.social.groupEvents(now - TimeUnit.DAYS.toMillis(1), now + TimeUnit.DAYS.toMillis(45)) }.getOrNull() ?: return
+        val wm = WorkManager.getInstance(context)
+        val wanted = mutableSetOf<String>()
+        for (e in events) {
+            if (e.remindMin < 0 || e.done) continue
+            val delay = remindAt(e) - now
+            if (delay < -60_000L) continue
+            wanted += e.remoteId.toString()
+            wm.enqueueUniqueWork(
+                "gevent_${e.remoteId}", ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<GroupEventReminderWorker>()
+                    .setInitialDelay(delay.coerceAtLeast(0), TimeUnit.MILLISECONDS)
+                    .setInputData(workDataOf("id" to e.remoteId, "title" to "📅 ${e.groupName}・${e.kind.label}：${e.title}", "text" to whenText(e)))
+                    .build()
+            )
+        }
+        (app.device.scheduledGroupEvents() - wanted).forEach { wm.cancelUniqueWork("gevent_$it") }
+        app.device.setScheduledGroupEvents(wanted)
+    }
 }

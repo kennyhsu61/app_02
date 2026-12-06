@@ -181,6 +181,70 @@ data class SharedItem(
     fun str(key: String): String? = payload?.get(key)?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
 }
 
+// ---------- 共享物品增減紀錄 ----------
+
+data class ShareLogReq(
+    val action: String,                                   // use / restock
+    val amount: Double,
+    @SerializedName("expiry_date") val expiryDate: String? = null,
+    val note: String = ""
+)
+
+data class ShareLogResp(val id: Long, @SerializedName("item_id") val itemId: Long, val payload: JsonObject?)
+
+data class ShareLog(
+    val id: Long,
+    @SerializedName("item_id") val itemId: Long,
+    @SerializedName("item_uuid") val itemUuid: String? = null,
+    @SerializedName("item_name") val itemName: String? = null,
+    val user: UserBrief,
+    val action: String,
+    val amount: Double,
+    @SerializedName("expiry_date") val expiryDate: String?,
+    val note: String,
+    val applied: Boolean,
+    @SerializedName("created_at") val createdAt: String
+) {
+    val actionLabel: String get() = if (action == "use") "使用" else "補充"
+}
+
+data class AckReq(val ids: List<Long>)
+
+// ---------- 群組共用行事曆 ----------
+
+data class GroupEvent(
+    val id: Long,
+    @SerializedName("group_id") val groupId: Long,
+    @SerializedName("group_name") val groupName: String,
+    val creator: UserBrief,
+    val title: String,
+    val kind: String,
+    @SerializedName("start_at") val startAt: Long,
+    @SerializedName("end_at") val endAt: Long?,
+    @SerializedName("all_day") val allDay: Boolean,
+    @SerializedName("remind_min") val remindMin: Int,
+    val location: String,
+    val note: String,
+    val done: Boolean,
+    @SerializedName("can_edit") val canEdit: Boolean,
+    @SerializedName("updated_at") val updatedAt: String
+)
+
+/** 新增 / 修改群組行程；null 的欄位不送（修改時代表不變） */
+data class GroupEventReq(
+    @SerializedName("group_id") val groupId: Long? = null,
+    val title: String? = null,
+    val kind: String? = null,
+    @SerializedName("start_at") val startAt: Long? = null,
+    @SerializedName("end_at") val endAt: Long? = null,
+    @SerializedName("all_day") val allDay: Boolean? = null,
+    @SerializedName("remind_min") val remindMin: Int? = null,
+    val location: String? = null,
+    val note: String? = null,
+    val done: Boolean? = null,
+    @SerializedName("clear_end") val clearEnd: Boolean? = null
+)
+
 // ---------- 訊息 ----------
 
 data class Message(

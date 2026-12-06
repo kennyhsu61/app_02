@@ -67,9 +67,14 @@ class LifeDb(context: Context, userId: Long) : SQLiteOpenHelper(context, "life_$
                 at INTEGER NOT NULL,
                 action TEXT NOT NULL,
                 amount REAL NOT NULL DEFAULT 0,
-                note TEXT NOT NULL DEFAULT '')"""
+                note TEXT NOT NULL DEFAULT '',
+                expiry_date TEXT,
+                place TEXT NOT NULL DEFAULT '',
+                price REAL,
+                actor TEXT NOT NULL DEFAULT '')"""
         )
         db.execSQL("CREATE INDEX idx_usage_item ON usage_logs(item_id, at)")
+        createBatches(db)
         db.execSQL(
             """CREATE TABLE events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -99,6 +104,30 @@ class LifeDb(context: Context, userId: Long) : SQLiteOpenHelper(context, "life_$
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) db.execSQL("ALTER TABLE items ADD COLUMN storage_photo TEXT")
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE usage_logs ADD COLUMN expiry_date TEXT")
+            db.execSQL("ALTER TABLE usage_logs ADD COLUMN place TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE usage_logs ADD COLUMN price REAL")
+            db.execSQL("ALTER TABLE usage_logs ADD COLUMN actor TEXT NOT NULL DEFAULT ''")
+            createBatches(db)
+        }
+    }
+
+    /** 庫存批次（同一物品分次購買、不同有效期限） */
+    private fun createBatches(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE item_batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+                left_qty REAL NOT NULL,
+                expiry_date TEXT,
+                purchase_date TEXT,
+                place TEXT NOT NULL DEFAULT '',
+                price REAL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL)"""
+        )
+        db.execSQL("CREATE INDEX idx_batches_item ON item_batches(item_id, expiry_date)")
     }
 
     private fun seedCategories(db: SQLiteDatabase) {
@@ -123,6 +152,6 @@ class LifeDb(context: Context, userId: Long) : SQLiteOpenHelper(context, "life_$
     }
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }
