@@ -44,6 +44,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
     var batches by remember { mutableStateOf<List<ItemBatch>>(emptyList()) }
     var batchMenu by remember { mutableStateOf<ItemBatch?>(null) }
     var batchExpiryEdit by remember { mutableStateOf<ItemBatch?>(null) }
+    var restockEdit by remember { mutableStateOf<RestockEditTarget?>(null) }
     var batchDiscard by remember { mutableStateOf<ItemBatch?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -227,13 +228,20 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 if (logs.isEmpty()) Text("尚無紀錄", color = TextSoft)
             }
             items(logs, key = { l -> l.id }) { l ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val editable = l.action == UsageAction.RESTOCK
+                Row(Modifier.fillMaxWidth().then(if (editable) Modifier.clickable {
+                    scope.launch {
+                        val b = local.batchForLog(l)
+                        restockEdit = RestockEditTarget(b?.id, l.id, l.expiryDate, b?.purchaseDate, l.place, l.price, l.note)
+                    }
+                } else Modifier).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(l.at.fmtDateTime(), color = TextSoft, fontSize = 13.sp, modifier = Modifier.width(130.dp))
                     Text(l.action.label + when (l.action) {
                         UsageAction.USE -> if (l.amount != 1.0) " ×${Item.fmt(l.amount)}" else ""
                         UsageAction.RESTOCK -> " +${Item.fmt(l.amount)}"
                         else -> ""
                     } + if (l.note.isNotBlank()) "（${l.note}）" else "", modifier = Modifier.weight(1f))
+                    if (editable) Text("✏️", fontSize = 14.sp, color = TextSoft)
                 }
                 LogExtra(l)
                 HorizontalDivider()
@@ -286,8 +294,21 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
         AlertDialog(
             onDismissRequest = { batchMenu = null },
             title = { Text("這一批：${Item.fmt(b.left)} ${cur?.unit.orEmpty()}") },
-            text = { Text("有效期限：" + (b.expiryDate?.fmt() ?: "未設定")) },
-            confirmButton = { TextButton(onClick = { batchMenu = null; batchExpiryEdit = b }) { Text("修改有效期限") } },
+            text = {
+                Text(listOfNotNull(
+                    "有效期限：" + (b.expiryDate?.fmt() ?: "未設定"),
+                    b.purchaseDate?.let { d -> "購買日期：${d.fmt()}" },
+                    b.place.ifBlank { null }?.let { p -> "購買地點：$p" },
+                    b.price?.let { p -> "價格：$" + Item.fmt(p) },
+                    b.note.ifBlank { null }?.let { n -> "備註：$n" }
+                ).joinToString("\n"))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    batchMenu = null
+                    restockEdit = RestockEditTarget(b.id, null, b.expiryDate, b.purchaseDate, b.place, b.price, b.note)
+                }) { Text("修改資訊") }
+            },
             dismissButton = { TextButton(onClick = { batchMenu = null; batchDiscard = b }) { Text("丟棄這一批", color = Danger) } }
         )
     }
@@ -300,6 +321,16 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
             confirmButton = { TextButton(onClick = { batchExpiryEdit = null; scope.launch { local.setBatchExpiry(b.id, d); syncShare() } }) { Text("儲存") } },
             dismissButton = { TextButton(onClick = { batchExpiryEdit = null }) { Text("取消") } }
         )
+    }
+    restockEdit?.let { t ->
+        RestockEditDialog(t, electronics = cur?.main == MainCategory.ELECTRONICS, onDismiss = { restockEdit = null }) { e ->
+            restockEdit = null
+            scope.launch {
+                local.editRestock(t.batchId, t.logId, e.expiry, e.purchaseDate, e.place, e.price, e.note)
+                syncShare()
+                context.toast("已更新補貨資訊")
+            }
+        }
     }
     batchDiscard?.let { b ->
         if (cur != null) ConfirmDialog("丟棄這一批", "將扣除 ${Item.fmt(b.left)} ${cur.unit}" + (b.expiryDate?.let { d -> "（${d.fmt()} 到期）" } ?: "") + "，並留下紀錄。",
@@ -333,6 +364,41 @@ fun LogExtra(l: UsageLog) {
         l.price?.let { "$" + Item.fmt(it) }
     )
     if (parts.isNotEmpty()) Text(parts.joinToString("  "), color = TextSoft, fontSize = 12.sp, modifier = Modifier.padding(start = 130.dp, bottom = 4.dp))
+}
+
+/** 要修改的補貨資訊（批次 / 補貨紀錄，至少有一個） */
+data class RestockEditTarget(
+    val batchId: Long?, val logId: Long?, val expiry: java.time.LocalDate?, val purchaseDate: java.time.LocalDate?,
+    val place: String, val price: Double?, val note: String
+)
+
+@Composable
+fun RestockEditDialog(t: RestockEditTarget, electronics: Boolean, onDismiss: () -> Unit, onOk: (RestockEditTarget) -> Unit) {
+    var expiry by remember(t) { mutableStateOf(t.expiry) }
+    var purchase by remember(t) { mutableStateOf(t.purchaseDate) }
+    var place by remember(t) { mutableStateOf(t.place) }
+    var price by remember(t) { mutableStateOf(t.price?.let { Item.fmt(it) } ?: "") }
+    var note by remember(t) { mutableStateOf(t.note) }
+    AlertDialog(
+        onDismissRequest = onDismiss, title = { Text("修改補貨資訊") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DateField(if (electronics) "保固到期日" else "有效期限", expiry, { expiry = it })
+                if (t.batchId != null) DateField("購買日期", purchase, { purchase = it })
+                OutlinedTextField(place, { place = it.take(60) }, label = { Text("購買地點") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text("價格") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it.take(100) }, label = { Text("備註") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (t.batchId == null) Text("這一批已用完，只會修改紀錄", color = TextSoft, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onOk(t.copy(expiry = expiry, purchaseDate = purchase, place = place.trim(), price = price.toDoubleOrNull(), note = note.trim()))
+            }) { Text("儲存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
 }
 
 data class RestockInput(val units: Double, val expiry: java.time.LocalDate?, val purchaseDate: java.time.LocalDate?, val place: String, val price: Double?, val note: String)

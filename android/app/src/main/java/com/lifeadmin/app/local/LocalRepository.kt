@@ -183,6 +183,57 @@ class LocalRepository(context: Context, val userId: Long) {
         changed()
     }
 
+    /**
+     * 修改補貨資訊（有效期限、購買日期、地點、價格、備註）。
+     * 從「批次」或「補貨紀錄」任一邊修改，另一邊會一起更新（兩者以建立時間對應）。
+     */
+    suspend fun editRestock(
+        batchId: Long?, logId: Long?, expiry: LocalDate?, purchaseDate: LocalDate?,
+        place: String, price: Double?, note: String
+    ) = io {
+        val b = batchId?.let { batchSync(it) }
+        val l = logId?.let { logSync(it) }?.takeIf { it.action == UsageAction.RESTOCK }
+        val batch = b ?: l?.let { linkedBatchSync(it) }
+        val log = l ?: b?.let { linkedLogSync(it) }
+        val itemId = batch?.itemId ?: log?.itemId ?: return@io
+        val p = place.trim()
+        val n = note.trim()
+        batch?.let {
+            db.execSQL(
+                "UPDATE item_batches SET expiry_date = ?, purchase_date = ?, place = ?, price = ?, note = ? WHERE id = ?",
+                arrayOf(expiry?.toString(), purchaseDate?.toString(), p, price, n, it.id)
+            )
+        }
+        log?.let {
+            db.execSQL(
+                "UPDATE usage_logs SET expiry_date = ?, place = ?, price = ?, note = ? WHERE id = ?",
+                arrayOf(expiry?.toString(), p, price, n, it.id)
+            )
+        }
+        if (batch != null) readItemSync(itemId)?.let { writeItem(withBatchExpiry(it)) }
+        db.execSQL("UPDATE items SET share_dirty = 1 WHERE id = ? AND shared = 1", arrayOf(itemId))
+        changed()
+    }
+
+    /** 補貨紀錄對應的批次（批次建立後幾毫秒內寫入紀錄） */
+    private fun linkedBatchSync(l: UsageLog): ItemBatch? =
+        db.rawQuery(
+            "SELECT * FROM item_batches WHERE item_id = ? AND created_at BETWEEN ? AND ? ORDER BY ABS(created_at - ?) LIMIT 1",
+            arrayOf(l.itemId.toString(), (l.at - 5000).toString(), (l.at + 1000).toString(), l.at.toString())
+        ).use { c -> if (c.moveToFirst()) readBatch(c) else null }
+
+    private fun linkedLogSync(b: ItemBatch): UsageLog? =
+        db.rawQuery(
+            "SELECT * FROM usage_logs WHERE item_id = ? AND action = 'RESTOCK' AND at BETWEEN ? AND ? ORDER BY ABS(at - ?) LIMIT 1",
+            arrayOf(b.itemId.toString(), (b.createdAt - 1000).toString(), (b.createdAt + 5000).toString(), b.createdAt.toString())
+        ).use { c -> if (c.moveToFirst()) readLog(c) else null }
+
+    private fun logSync(id: Long): UsageLog? =
+        db.rawQuery("SELECT * FROM usage_logs WHERE id = ?", arrayOf(id.toString())).use { c -> if (c.moveToFirst()) readLog(c) else null }
+
+    /** 補貨紀錄對應的批次（給畫面帶出購買日期） */
+    suspend fun batchForLog(l: UsageLog): ItemBatch? = io { linkedBatchSync(l) }
+
     /** 丟棄整批（例如過期）：扣掉該批剩餘數量並記錄 */
     suspend fun discardBatch(batchId: Long, note: String = ""): Item? = io {
         val b = batchSync(batchId) ?: return@io null
