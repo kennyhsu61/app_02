@@ -29,7 +29,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 Notifier.show(
                     applicationContext, Notifier.CH_ECO, 300_000 + shoe.id.toInt(),
                     "👟 記得穿「${shoe.title}」",
-                    "這雙是環保鞋底，已經 $days 天沒穿了。環保鞋底久放容易水解脆化，記得穿一下喔！",
+                    "這雙是環保鞋底，已經 $days 天沒穿了。環保鞋底太久沒穿會水解脆化，記得穿一下喔！",
                     "item:${shoe.id}"
                 )
                 local.markNotified(key)

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,7 +143,7 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
         val toSave = item.copy(
             quantity = q, portions = p, remaining = rem,
             price = price.toDoubleOrNull(), lowStock = lowStock.toDoubleOrNull(),
-            ecoSole = item.main == MainCategory.SHOES && item.ecoSole,
+            ecoSole = item.main == MainCategory.SHOES && item.ecoSole && (item.sub in ECO_SOLE_SUBS || item.sub == original?.sub),
             status = if (item.status == ItemStatus.USED_UP && (q > 0 && item.useType == UseType.CONSUMABLE || rem > 0)) ItemStatus.ACTIVE else item.status,
             shareDirty = item.shared
         )
@@ -206,8 +207,21 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
                     unit = if (item.id == 0L) defaultUnit(m) else item.unit)
             })
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Dropdown("細類", subs.map { it.name }, item.sub.ifBlank { null }, { it }, { item = item.copy(sub = it) }, Modifier.weight(1f))
+                Dropdown("細類", subs.map { it.name }, item.sub.ifBlank { null }, { it }, {
+                    item = item.copy(sub = it, ecoSole = item.ecoSole && (it in ECO_SOLE_SUBS || it == original?.sub))
+                }, Modifier.weight(1f))
                 IconButton(onClick = { addSub = true }) { Icon(Icons.Filled.Add, "新增細類") }
+            }
+            if (item.main == MainCategory.SHOES && (item.sub in ECO_SOLE_SUBS || item.ecoSole)) {
+                Card(colors = CardDefaults.cardColors(containerColor = if (item.ecoSole) Warn.copy(alpha = 0.12f) else Color.White)) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("👟 環保鞋底", fontWeight = FontWeight.Medium)
+                            Text("環保鞋底太久沒穿會水解脆化，超過 1 個月沒穿會跳出警告提醒你", color = TextSoft, fontSize = 12.sp)
+                        }
+                        Switch(item.ecoSole, { item = item.copy(ecoSole = it) })
+                    }
+                }
             }
 
             SectionTitle("基本資料")
@@ -251,15 +265,6 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
                 OutlinedTextField(lowStock, { lowStock = it.filter { c -> c.isDigit() || c == '.' }.take(8) },
                     label = { Text(if (item.useType == UseType.PORTION) "剩餘次數低於多少時提醒補貨（選填）" else "數量低於多少時提醒補貨（選填）") },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-            }
-            if (item.main == MainCategory.SHOES) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("環保鞋底")
-                        Text("太久沒穿會水解脆化，超過 1 個月沒穿會提醒你", color = TextSoft, fontSize = 12.sp)
-                    }
-                    Switch(item.ecoSole, { item = item.copy(ecoSole = it) })
-                }
             }
 
             SectionTitle("其他")

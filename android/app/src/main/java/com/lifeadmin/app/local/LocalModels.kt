@@ -112,6 +112,14 @@ enum class UsageAction(val label: String) {
     }
 }
 
+/** 可設定「環保鞋底」的鞋子細類（太久沒穿鞋底會水解脆化） */
+val ECO_SOLE_SUBS = listOf("運動鞋", "休閒鞋", "皮鞋", "靴子")
+const val ECO_SOLE_DAYS = 30
+
+/** 環保鞋底：距離上次穿（或建立）幾天 */
+fun Item.daysSinceWorn(now: Long = System.currentTimeMillis()): Long =
+    java.util.concurrent.TimeUnit.MILLISECONDS.toDays(now - (lastUsedAt ?: createdAt))
+
 data class UsageLog(
     val id: Long,
     val itemId: Long,

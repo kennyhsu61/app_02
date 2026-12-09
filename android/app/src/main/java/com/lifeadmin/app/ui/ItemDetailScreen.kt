@@ -123,6 +123,18 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(it.stockText, fontSize = 18.sp, color = Brand, fontWeight = FontWeight.Medium)
                 it.lastUsedAt?.let { t -> Text("最後使用：${t.fmtDateTime()}", color = TextSoft, fontSize = 13.sp) }
+                if (it.ecoSole && it.status == ItemStatus.ACTIVE) {
+                    val days = it.daysSinceWorn()
+                    Spacer(Modifier.height(6.dp))
+                    Card(colors = CardDefaults.cardColors(containerColor = (if (days >= ECO_SOLE_DAYS) Danger else Ok).copy(alpha = 0.12f))) {
+                        Text(
+                            if (days >= ECO_SOLE_DAYS) "⚠️ 已經 $days 天沒穿了！環保鞋底太久沒穿會水解脆化，請穿一下（穿完按「今天穿了」）"
+                            else "👟 環保鞋底：${if (it.lastUsedAt == null) "建立" else "上次穿"}至今 $days 天，超過 $ECO_SOLE_DAYS 天會提醒",
+                            color = if (days >= ECO_SOLE_DAYS) Danger else TextSoft, fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
 
                 // 使用動作
                 Spacer(Modifier.height(12.dp))

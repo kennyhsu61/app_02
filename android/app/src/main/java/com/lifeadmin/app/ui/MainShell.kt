@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -163,10 +165,19 @@ fun HomeScreen(nav: NavHostController, onTab: (Int) -> Unit, onCategory: (MainCa
     var counts by remember { mutableStateOf<Map<MainCategory, Int>>(emptyMap()) }
     var spend by remember { mutableStateOf(0.0) }
     val scope = rememberCoroutineScope()
+    var ecoAlert by remember { mutableStateOf<List<Item>>(emptyList()) }
 
     LaunchedEffect(changes) {
         expiring = local.expiring(30)
-        eco = local.ecoShoesToWear(30)
+        eco = local.ecoShoesToWear(ECO_SOLE_DAYS)
+        // 環保鞋底超過 1 個月沒穿：每天第一次開啟時跳出警告
+        if (eco.isNotEmpty() && ecoAlert.isEmpty()) {
+            val key = "eco_popup:" + LocalDate.now()
+            val shown = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                (local.wasNotified(key) != null).also { if (!it) local.markNotified(key) }
+            }
+            if (!shown) ecoAlert = eco
+        }
         low = local.lowStock()
         val zone = ZoneId.systemDefault()
         val d = LocalDate.now()
@@ -174,6 +185,28 @@ fun HomeScreen(nav: NavHostController, onTab: (Int) -> Unit, onCategory: (MainCa
         tasks = local.pendingTasks()
         counts = local.countsByMain()
         spend = local.spending(d.withDayOfMonth(1), d).values.sum()
+    }
+
+    if (ecoAlert.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { ecoAlert = emptyList() },
+            title = { Text("⚠️ 環保鞋底該穿了") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("以下鞋子超過 1 個月沒穿，環保鞋底太久沒穿會水解脆化（鞋底變黏、龜裂、剝落）：", fontSize = 14.sp)
+                    ecoAlert.forEach { shoe ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("• ${shoe.title}（${shoe.daysSinceWorn()} 天）", Modifier.weight(1f), fontSize = 14.sp)
+                            TextButton(onClick = {
+                                scope.launch { local.useItem(shoe.id, 1.0, "今天穿") }
+                                ecoAlert = ecoAlert.filter { it.id != shoe.id }
+                            }) { Text("今天穿了") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { ecoAlert = emptyList() }) { Text("知道了") } }
+        )
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
