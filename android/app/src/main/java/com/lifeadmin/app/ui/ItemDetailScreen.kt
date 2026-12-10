@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -81,20 +83,20 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("物品資料") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") } },
+            title = { Text(tr("物品資料")) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } },
             actions = {
-                IconButton(onClick = { onEdit(id) }) { Icon(Icons.Filled.Edit, "編輯") }
+                IconButton(onClick = { onEdit(id) }) { Icon(Icons.Filled.Edit, tr("編輯")) }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "更多") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("更多")) }
                     DropdownMenu(menu, { menu = false }) {
                         val st = item?.status
                         if (st == ItemStatus.ACTIVE) {
                             listOf(ItemStatus.USED_UP, ItemStatus.BROKEN, ItemStatus.DISCARDED, ItemStatus.GIVEN).forEach { s ->
-                                DropdownMenuItem(text = { Text("標記為「${s.label}」") }, onClick = { menu = false; statusConfirm = s })
+                                DropdownMenuItem(text = { Text(tr("標記為「{0}」", s.label)) }, onClick = { menu = false; statusConfirm = s })
                             }
                         }
-                        DropdownMenuItem(text = { Text("刪除物品", color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
+                        DropdownMenuItem(text = { Text(tr("刪除物品"), color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
                             onClick = { menu = false; confirmDelete = true })
                     }
                 }
@@ -103,7 +105,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
     }) { pad ->
         val it = item
         if (!loaded) { Box(Modifier.padding(pad)) { Loading() }; return@Scaffold }
-        if (it == null) { Box(Modifier.padding(pad)) { EmptyState("🔍", "找不到此物品") }; return@Scaffold }
+        if (it == null) { Box(Modifier.padding(pad)) { EmptyState("🔍", tr("找不到此物品")) }; return@Scaffold }
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
             item {
                 val f = remember(it.photo) { app.photos.file(it.photo) }
@@ -115,21 +117,21 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Text(it.title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Chip("${it.main.emoji} ${it.main.label}${if (it.sub.isNotBlank()) " / ${it.sub}" else ""}", Brand)
+                    Chip("${it.main.emoji} ${it.main.label}${if (it.sub.isNotBlank()) " / ${tr(it.sub)}" else ""}", Brand)
                     Chip(it.status.label, if (it.status == ItemStatus.ACTIVE) Ok else TextSoft)
                     ExpiryChip(it)
-                    if (it.ecoSole) Chip("環保鞋底", Warn)
+                    if (it.ecoSole) Chip(tr("環保鞋底"), Warn)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(it.stockText, fontSize = 18.sp, color = Brand, fontWeight = FontWeight.Medium)
-                it.lastUsedAt?.let { t -> Text("最後使用：${t.fmtDateTime()}", color = TextSoft, fontSize = 13.sp) }
+                it.lastUsedAt?.let { t -> Text(tr("最後使用：{0}", t.fmtDateTime()), color = TextSoft, fontSize = 13.sp) }
                 if (it.ecoSole && it.status == ItemStatus.ACTIVE) {
                     val days = it.daysSinceWorn()
                     Spacer(Modifier.height(6.dp))
                     Card(colors = CardDefaults.cardColors(containerColor = (if (days >= ECO_SOLE_DAYS) Danger else Ok).copy(alpha = 0.12f))) {
                         Text(
-                            if (days >= ECO_SOLE_DAYS) "⚠️ 已經 $days 天沒穿了！環保鞋底太久沒穿會水解脆化，請穿一下（穿完按「今天穿了」）"
-                            else "👟 環保鞋底：${if (it.lastUsedAt == null) "建立" else "上次穿"}至今 $days 天，超過 $ECO_SOLE_DAYS 天會提醒",
+                            if (days >= ECO_SOLE_DAYS) tr("⚠️ 已經 {0} 天沒穿了！環保鞋底太久沒穿會水解脆化，請穿一下（穿完按「今天穿了」）", days)
+                            else tr("👟 環保鞋底：{0}至今 {1} 天，超過 {2} 天會提醒", if (it.lastUsedAt == null) tr("建立後") else tr("上次穿後"), days, ECO_SOLE_DAYS),
                             color = if (days >= ECO_SOLE_DAYS) Danger else TextSoft, fontSize = 13.sp,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
@@ -141,21 +143,21 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 if (it.status == ItemStatus.ACTIVE) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
-                            scope.launch { local.useItem(it.id); syncShare(); app.social.reportOwnerLog(it, "use", 1.0); context.toast("已記錄使用一次") }
-                        }, modifier = Modifier.weight(1f)) { Text(if (it.main == MainCategory.CLOTHES || it.main == MainCategory.SHOES) "今天穿了" else "使用一次") }
+                            scope.launch { local.useItem(it.id); syncShare(); app.social.reportOwnerLog(it, "use", 1.0); context.toast(tr("已記錄使用一次")) }
+                        }, modifier = Modifier.weight(1f)) { Text(if (it.main == MainCategory.CLOTHES || it.main == MainCategory.SHOES) tr("今天穿了") else tr("使用一次")) }
                         if (it.useType != UseType.REUSABLE) {
-                            OutlinedButton(onClick = { amountDialog = "use" }, modifier = Modifier.weight(1f)) { Text("使用多份") }
+                            OutlinedButton(onClick = { amountDialog = "use" }, modifier = Modifier.weight(1f)) { Text(tr("使用多份")) }
                         }
                     }
                 } else {
                     OutlinedButton(onClick = { scope.launch { local.setStatus(it.id, ItemStatus.ACTIVE); syncShare() } },
-                        modifier = Modifier.fillMaxWidth()) { Text("恢復為使用中") }
+                        modifier = Modifier.fillMaxWidth()) { Text(tr("恢復為使用中")) }
                 }
                 // 補貨：所有物品都可以（用完的補貨後會自動恢復為使用中），並可填這批的有效期限
                 Button(
                     onClick = { amountDialog = "restock" }, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Ok)
-                ) { Text("＋ 補貨 / 新增數量（可填新的有效期限）") }
+                ) { Text(tr("＋ 補貨 / 新增數量（可填新的有效期限）")) }
 
                 // 共享
                 Spacer(Modifier.height(12.dp))
@@ -163,81 +165,81 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                     Column(Modifier.padding(14.dp).fillMaxWidth()) {
                         if (it.shared) {
                             val names = it.shareGroups.mapNotNull { g -> groups.firstOrNull { x -> x.id == g }?.name }
-                            Text("🔗 共享中", fontWeight = FontWeight.Bold)
-                            Text(if (names.isEmpty()) "（群組載入中…）" else "群組：" + names.joinToString("、"), color = TextSoft, fontSize = 13.sp)
-                            if (it.shareDirty) Text("尚有變更未上傳，連上網路後會自動同步", color = Warn, fontSize = 12.sp)
+                            Text(tr("🔗 共享中"), fontWeight = FontWeight.Bold)
+                            Text(if (names.isEmpty()) tr("（群組載入中…）") else tr("群組：") + names.joinToString("、"), color = TextSoft, fontSize = 13.sp)
+                            if (it.shareDirty) Text(tr("尚有變更未上傳，連上網路後會自動同步"), color = Warn, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = { shareDialog = true }, enabled = !busy) { Text("變更群組") }
+                                TextButton(onClick = { shareDialog = true }, enabled = !busy) { Text(tr("變更群組")) }
                                 TextButton(onClick = {
                                     busy = true
                                     scope.launch {
-                                        try { app.social.unshare(local, it); context.toast("已停止共享") }
+                                        try { app.social.unshare(local, it); context.toast(tr("已停止共享")) }
                                         catch (e: Throwable) { friendlyError(e)?.let(context::toast) }
                                         finally { busy = false }
                                     }
-                                }, enabled = !busy) { Text("停止共享", color = Danger) }
+                                }, enabled = !busy) { Text(tr("停止共享"), color = Danger) }
                             }
                         } else {
-                            Text("與家人朋友共享", fontWeight = FontWeight.Bold)
-                            Text("選擇群組後，群組成員就能看到這件物品（只能看，不能修改；你可以隨時停止共享）", color = TextSoft, fontSize = 13.sp)
-                            TextButton(onClick = { shareDialog = true }) { Text("共享到群組…") }
+                            Text(tr("與家人朋友共享"), fontWeight = FontWeight.Bold)
+                            Text(tr("選擇群組後，群組成員就能看到這件物品（只能看，不能修改；你可以隨時停止共享）"), color = TextSoft, fontSize = 13.sp)
+                            TextButton(onClick = { shareDialog = true }) { Text(tr("共享到群組…")) }
                         }
                     }
                 }
 
-                SectionTitle("詳細資料")
+                SectionTitle(tr("詳細資料"))
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        InfoRow("品牌", it.brand)
+                        InfoRow(tr("品牌"), it.brand)
                         InfoRow("Size", it.size)
-                        InfoRow("使用方式", it.useType.label + if (it.useType == UseType.PORTION) "（每${it.unit} ${Item.fmt(it.portions)} 次）" else "")
-                        InfoRow("數量", "${Item.fmt(it.quantity)} ${it.unit}")
-                        InfoRow("購買日期", it.purchaseDate?.fmt())
-                        InfoRow("製造日期", it.mfgDate?.fmt())
-                        InfoRow(if (it.main == MainCategory.ELECTRONICS) "保固到期" else "有效期限", it.expiryDate?.fmt())
-                        InfoRow("購買地點", it.purchasePlace)
-                        InfoRow("存放位置", it.storage.ifBlank { if (it.storagePhoto != null) "（見照片）" else "" })
+                        InfoRow(tr("使用方式"), it.useType.label + if (it.useType == UseType.PORTION) tr("（每{0} {1} 次）", tr(it.unit), Item.fmt(it.portions)) else "")
+                        InfoRow(tr("數量"), "${Item.fmt(it.quantity)} ${tr(it.unit)}")
+                        InfoRow(tr("購買日期"), it.purchaseDate?.fmt())
+                        InfoRow(tr("製造日期"), it.mfgDate?.fmt())
+                        InfoRow(if (it.main == MainCategory.ELECTRONICS) tr("保固到期") else tr("有效期限"), it.expiryDate?.fmt())
+                        InfoRow(tr("購買地點"), it.purchasePlace)
+                        InfoRow(tr("存放位置"), it.storage.ifBlank { if (it.storagePhoto != null) tr("（見照片）") else "" })
                         val sf = remember(it.storagePhoto) { app.photos.file(it.storagePhoto) }
                         if (sf != null) {
-                            AsyncImage(sf, "存放位置照片", contentScale = ContentScale.Crop,
+                            AsyncImage(sf, tr("存放位置照片"), contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(160.dp)
                                     .clip(RoundedCornerShape(12.dp)).clickable { viewPhoto = sf })
                         }
-                        InfoRow("價格", it.price?.let { p -> "$" + Item.fmt(p) })
-                        InfoRow("補貨提醒", it.lowStock?.let { l -> "低於 ${Item.fmt(l)}" })
-                        InfoRow("附註", it.note)
-                        InfoRow("建立時間", it.createdAt.fmtDateTime())
+                        InfoRow(tr("價格"), it.price?.let { p -> "$" + Item.fmt(p) })
+                        InfoRow(tr("補貨提醒"), it.lowStock?.let { l -> tr("低於 {0}", Item.fmt(l)) })
+                        InfoRow(tr("附註"), it.note)
+                        InfoRow(tr("建立時間"), it.createdAt.fmtDateTime())
                     }
                 }
                 if (batches.isNotEmpty()) {
-                    SectionTitle("庫存批次（${batches.size}）")
-                    Text("使用時會先扣最早到期的那一批", color = TextSoft, fontSize = 12.sp)
+                    SectionTitle(tr("庫存批次（{0}）", batches.size))
+                    Text(tr("使用時會先扣最早到期的那一批"), color = TextSoft, fontSize = 12.sp)
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                             batches.forEachIndexed { i, b ->
                                 if (i > 0) HorizontalDivider()
                                 Row(Modifier.fillMaxWidth().clickable { batchMenu = b }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("${Item.fmt(b.left)} ${it.unit}", fontWeight = FontWeight.Medium)
+                                        Text("${Item.fmt(b.left)} ${tr(it.unit)}", fontWeight = FontWeight.Medium)
                                         Text(listOfNotNull(
-                                            b.purchaseDate?.let { d -> "購於 ${d.fmt()}" }, b.place.ifBlank { null },
-                                            b.price?.let { p -> "$" + Item.fmt(p) }, b.note.ifBlank { null }
+                                            b.purchaseDate?.let { d -> tr("購於 {0}", d.fmt()) }, b.place.ifBlank { null },
+                                            b.price?.let { p -> "$" + Item.fmt(p) }, b.note.ifBlank { null }?.let { n -> tr(n) }
                                         ).joinToString(" · ").ifBlank { "—" }, color = TextSoft, fontSize = 12.sp)
                                     }
                                     val days = b.expiryDate?.let { d -> java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), d) }
                                     when {
-                                        b.expiryDate == null -> Chip("無期限", TextSoft)
-                                        days!! < 0 -> Chip("已過期 ${b.expiryDate.fmt()}", Danger)
-                                        days <= 7 -> Chip("${b.expiryDate.fmt()} 到期", Warn)
-                                        else -> Chip("${b.expiryDate.fmt()} 到期", Ok)
+                                        b.expiryDate == null -> Chip(tr("無期限"), TextSoft)
+                                        days!! < 0 -> Chip(tr("已過期 {0}", b.expiryDate.fmt()), Danger)
+                                        days <= 7 -> Chip(tr("{0} 到期", b.expiryDate.fmt()), Warn)
+                                        else -> Chip(tr("{0} 到期", b.expiryDate.fmt()), Ok)
                                     }
                                 }
                             }
                         }
                     }
                 }
-                SectionTitle("使用紀錄（${logs.size}）")
-                if (logs.isEmpty()) Text("尚無紀錄", color = TextSoft)
+                SectionTitle(tr("使用紀錄（{0}）", logs.size))
+                if (logs.isEmpty()) Text(tr("尚無紀錄"), color = TextSoft)
             }
             items(logs, key = { l -> l.id }) { l ->
                 val editable = l.action == UsageAction.RESTOCK
@@ -252,7 +254,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                         UsageAction.USE -> if (l.amount != 1.0) " ×${Item.fmt(l.amount)}" else ""
                         UsageAction.RESTOCK -> " +${Item.fmt(l.amount)}"
                         else -> ""
-                    } + if (l.note.isNotBlank()) "（${l.note}）" else "", modifier = Modifier.weight(1f))
+                    } + if (l.note.isNotBlank()) "（${tr(l.note)}）" else "", modifier = Modifier.weight(1f))
                     if (editable) Text("✏️", fontSize = 14.sp, color = TextSoft)
                 }
                 LogExtra(l)
@@ -264,8 +266,8 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
 
     viewPhoto?.let { f -> PhotoViewer(f) { viewPhoto = null } }
     val cur = item
-    if (confirmDelete && cur != null) ConfirmDialog("刪除物品", "確定要刪除「${cur.title}」及所有使用紀錄嗎？" + if (cur.shared) "\n（也會停止共享）" else "",
-        "刪除", danger = true, onDismiss = { confirmDelete = false }) {
+    if (confirmDelete && cur != null) ConfirmDialog(tr("刪除物品"), tr("確定要刪除「{0}」及所有使用紀錄嗎？", cur.title) + if (cur.shared) tr("\n（也會停止共享）") else "",
+        tr("刪除"), danger = true, onDismiss = { confirmDelete = false }) {
         scope.launch {
             if (cur.shared) runCatching { app.social.unshareDeleted(cur.uuid) }
             local.deleteItem(cur.id)
@@ -275,14 +277,14 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
         }
     }
     statusConfirm?.let { s ->
-        if (cur != null) ConfirmDialog("標記為「${s.label}」", "「${cur.title}」將移到「已結束」清單，之後也可以恢復。", onDismiss = { statusConfirm = null }) {
+        if (cur != null) ConfirmDialog(tr("標記為「{0}」", s.label), tr("「{0}」將移到「已結束」清單，之後也可以恢復。", cur.title), onDismiss = { statusConfirm = null }) {
             scope.launch { local.setStatus(cur.id, s); syncShare() }
         }
     }
     amountDialog?.let { mode ->
         if (cur != null && mode == "use") AmountDialog(
-            title = "使用多份",
-            label = if (cur.useType == UseType.PORTION) "使用幾次" else "使用多少${cur.unit}",
+            title = tr("使用多份"),
+            label = if (cur.useType == UseType.PORTION) tr("使用幾次") else tr("使用多少{0}", cur.unit),
             onDismiss = { amountDialog = null }
         ) { v ->
             amountDialog = null
@@ -298,40 +300,40 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 local.restock(cur.id, r.units, r.note, r.expiry, r.purchaseDate, r.place, r.price)
                 syncShare()
                 app.social.reportOwnerLog(cur, "restock", r.units, r.expiry, r.note)
-                context.toast("已補貨 ${Item.fmt(r.units)} ${cur.unit}" + (r.expiry?.let { d -> "，有效期限 ${d.fmt()}" } ?: ""))
+                context.toast(tr("已補貨 {0} {1}", Item.fmt(r.units), cur.unit) + (r.expiry?.let { d -> tr("，有效期限 {0}", d.fmt()) } ?: ""))
             }
         }
     }
     batchMenu?.let { b ->
         AlertDialog(
             onDismissRequest = { batchMenu = null },
-            title = { Text("這一批：${Item.fmt(b.left)} ${cur?.unit.orEmpty()}") },
+            title = { Text(tr("這一批：{0} {1}", Item.fmt(b.left), cur?.unit.orEmpty())) },
             text = {
                 Text(listOfNotNull(
-                    "有效期限：" + (b.expiryDate?.fmt() ?: "未設定"),
-                    b.purchaseDate?.let { d -> "購買日期：${d.fmt()}" },
-                    b.place.ifBlank { null }?.let { p -> "購買地點：$p" },
-                    b.price?.let { p -> "價格：$" + Item.fmt(p) },
-                    b.note.ifBlank { null }?.let { n -> "備註：$n" }
+                    tr("有效期限：") + (b.expiryDate?.fmt() ?: tr("未設定")),
+                    b.purchaseDate?.let { d -> tr("購買日期：{0}", d.fmt()) },
+                    b.place.ifBlank { null }?.let { p -> tr("購買地點：{0}", p) },
+                    b.price?.let { p -> tr("價格：\$") + Item.fmt(p) },
+                    b.note.ifBlank { null }?.let { n -> tr("備註：{0}", n) }
                 ).joinToString("\n"))
             },
             confirmButton = {
                 TextButton(onClick = {
                     batchMenu = null
                     restockEdit = RestockEditTarget(b.id, null, b.expiryDate, b.purchaseDate, b.place, b.price, b.note)
-                }) { Text("修改資訊") }
+                }) { Text(tr("修改資訊")) }
             },
-            dismissButton = { TextButton(onClick = { batchMenu = null; batchDiscard = b }) { Text("丟棄這一批", color = Danger) } }
+            dismissButton = { TextButton(onClick = { batchMenu = null; batchDiscard = b }) { Text(tr("丟棄這一批"), color = Danger) } }
         )
     }
     batchExpiryEdit?.let { b ->
         var d by remember(b.id) { mutableStateOf(b.expiryDate) }
         AlertDialog(
             onDismissRequest = { batchExpiryEdit = null },
-            title = { Text("修改這一批的有效期限") },
-            text = { DateField("有效期限", d, { d = it }) },
-            confirmButton = { TextButton(onClick = { batchExpiryEdit = null; scope.launch { local.setBatchExpiry(b.id, d); syncShare() } }) { Text("儲存") } },
-            dismissButton = { TextButton(onClick = { batchExpiryEdit = null }) { Text("取消") } }
+            title = { Text(tr("修改這一批的有效期限")) },
+            text = { DateField(tr("有效期限"), d, { d = it }) },
+            confirmButton = { TextButton(onClick = { batchExpiryEdit = null; scope.launch { local.setBatchExpiry(b.id, d); syncShare() } }) { Text(tr("儲存")) } },
+            dismissButton = { TextButton(onClick = { batchExpiryEdit = null }) { Text(tr("取消")) } }
         )
     }
     restockEdit?.let { t ->
@@ -340,13 +342,13 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
             scope.launch {
                 local.editRestock(t.batchId, t.logId, e.expiry, e.purchaseDate, e.place, e.price, e.note)
                 syncShare()
-                context.toast("已更新補貨資訊")
+                context.toast(tr("已更新補貨資訊"))
             }
         }
     }
     batchDiscard?.let { b ->
-        if (cur != null) ConfirmDialog("丟棄這一批", "將扣除 ${Item.fmt(b.left)} ${cur.unit}" + (b.expiryDate?.let { d -> "（${d.fmt()} 到期）" } ?: "") + "，並留下紀錄。",
-            "丟棄", danger = true, onDismiss = { batchDiscard = null }) {
+        if (cur != null) ConfirmDialog(tr("丟棄這一批"), tr("將扣除 {0} {1}", Item.fmt(b.left), cur.unit) + (b.expiryDate?.let { d -> tr("（{0} 到期）", d.fmt()) } ?: "") + tr("，並留下紀錄。"),
+            tr("丟棄"), danger = true, onDismiss = { batchDiscard = null }) {
             scope.launch { local.discardBatch(b.id); syncShare() }
         }
     }
@@ -356,7 +358,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
         scope.launch {
             try {
                 if (ids.isEmpty()) app.social.unshare(local, cur) else app.social.share(local, cur, ids)
-                context.toast(if (ids.isEmpty()) "已停止共享" else "已共享到 ${ids.size} 個群組")
+                context.toast(if (ids.isEmpty()) tr("已停止共享") else tr("已共享到 {0} 個群組", ids.size))
             } catch (e: Throwable) {
                 friendlyError(e)?.let(context::toast)
             } finally {
@@ -371,7 +373,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
 fun LogExtra(l: UsageLog) {
     val parts = listOfNotNull(
         l.actor.ifBlank { null }?.let { "👤 $it" },
-        l.expiryDate?.let { "有效期限 ${it.fmt()}" },
+        l.expiryDate?.let { tr("有效期限 {0}", it.fmt()) },
         l.place.ifBlank { null }?.let { "📍 $it" },
         l.price?.let { "$" + Item.fmt(it) }
     )
@@ -392,24 +394,24 @@ fun RestockEditDialog(t: RestockEditTarget, electronics: Boolean, onDismiss: () 
     var price by remember(t) { mutableStateOf(t.price?.let { Item.fmt(it) } ?: "") }
     var note by remember(t) { mutableStateOf(t.note) }
     AlertDialog(
-        onDismissRequest = onDismiss, title = { Text("修改補貨資訊") },
+        onDismissRequest = onDismiss, title = { Text(tr("修改補貨資訊")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DateField(if (electronics) "保固到期日" else "有效期限", expiry, { expiry = it })
-                if (t.batchId != null) DateField("購買日期", purchase, { purchase = it })
-                OutlinedTextField(place, { place = it.take(60) }, label = { Text("購買地點") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text("價格") }, singleLine = true,
+                DateField(if (electronics) tr("保固到期日") else tr("有效期限"), expiry, { expiry = it })
+                if (t.batchId != null) DateField(tr("購買日期"), purchase, { purchase = it })
+                OutlinedTextField(place, { place = it.take(60) }, label = { Text(tr("購買地點")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text(tr("價格")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(note, { note = it.take(100) }, label = { Text("備註") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                if (t.batchId == null) Text("這一批已用完，只會修改紀錄", color = TextSoft, fontSize = 12.sp)
+                OutlinedTextField(note, { note = it.take(100) }, label = { Text(tr("備註")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (t.batchId == null) Text(tr("這一批已用完，只會修改紀錄"), color = TextSoft, fontSize = 12.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 onOk(t.copy(expiry = expiry, purchaseDate = purchase, place = place.trim(), price = price.toDoubleOrNull(), note = note.trim()))
-            }) { Text("儲存") }
+            }) { Text(tr("儲存")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 
@@ -425,26 +427,26 @@ fun RestockDialog(item: Item, onDismiss: () -> Unit, onOk: (RestockInput) -> Uni
     var price by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     AlertDialog(
-        onDismissRequest = onDismiss, title = { Text("補貨") },
+        onDismissRequest = onDismiss, title = { Text(tr("補貨")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(units, { units = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text("補多少${item.unit}") },
+                OutlinedTextField(units, { units = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text(tr("補多少{0}", item.unit)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                DateField(if (item.main == MainCategory.ELECTRONICS) "這批的保固到期日" else "這批的有效期限", expiry, { expiry = it })
-                Text("不同有效期限會分批記錄，使用時先扣最早到期的", color = TextSoft, fontSize = 12.sp)
-                DateField("購買日期", purchase, { purchase = it })
-                OutlinedTextField(place, { place = it.take(60) }, label = { Text("購買地點") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text("價格") }, singleLine = true,
+                DateField(if (item.main == MainCategory.ELECTRONICS) tr("這批的保固到期日") else tr("這批的有效期限"), expiry, { expiry = it })
+                Text(tr("不同有效期限會分批記錄，使用時先扣最早到期的"), color = TextSoft, fontSize = 12.sp)
+                DateField(tr("購買日期"), purchase, { purchase = it })
+                OutlinedTextField(place, { place = it.take(60) }, label = { Text(tr("購買地點")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text(tr("價格")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(note, { note = it.take(100) }, label = { Text("備註") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it.take(100) }, label = { Text(tr("備註")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 units.toDoubleOrNull()?.takeIf { it > 0 }?.let { onOk(RestockInput(it, expiry, purchase, place.trim(), price.toDoubleOrNull(), note.trim())) }
-            }) { Text("確定") }
+            }) { Text(tr("確定")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 
@@ -457,8 +459,8 @@ fun AmountDialog(title: String, label: String, onDismiss: () -> Unit, onOk: (Dou
             OutlinedTextField(v, { v = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text(label) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         },
-        confirmButton = { TextButton(onClick = { v.toDoubleOrNull()?.takeIf { it > 0 }?.let(onOk) }) { Text("確定") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        confirmButton = { TextButton(onClick = { v.toDoubleOrNull()?.takeIf { it > 0 }?.let(onOk) }) { Text(tr("確定")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 
@@ -474,25 +476,25 @@ fun ShareToGroupsDialog(selected: List<Long>, onDismiss: () -> Unit, onConfirm: 
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("共享到群組") },
+        title = { Text(tr("共享到群組")) },
         text = {
             Column {
                 val g = groups
                 when {
                     error != null -> ErrorText(error)
                     g == null -> CircularProgressIndicator()
-                    g.isEmpty() -> Text("你還沒有加入任何群組。請先到「社群 → 群組」建立群組（例如：家庭）。")
+                    g.isEmpty() -> Text(tr("你還沒有加入任何群組。請先到「社群 → 群組」建立群組（例如：家庭）。"))
                     else -> g.forEach { grp ->
                         Row(Modifier.fillMaxWidth().clickable { if (grp.id in chosen) chosen.remove(grp.id) else chosen.add(grp.id) },
                             verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(grp.id in chosen, { c -> if (c) chosen.add(grp.id) else chosen.remove(grp.id) })
-                            Text("${grp.name}（${grp.memberCount} 人）")
+                            Text(tr("{0}（{1} 人）", grp.name, grp.memberCount))
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(chosen.toList()) }, enabled = groups != null) { Text("確定") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        confirmButton = { TextButton(onClick = { onConfirm(chosen.toList()) }, enabled = groups != null) { Text(tr("確定")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }

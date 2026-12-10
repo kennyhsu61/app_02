@@ -1,5 +1,7 @@
 package com.lifeadmin.app.data.model
 
+import com.lifeadmin.app.i18n.tr
+
 import com.google.gson.JsonObject
 import com.google.gson.annotations.SerializedName
 
@@ -131,8 +133,8 @@ data class StatusResp(val status: String)
 // ---------- 群組 ----------
 
 object GroupKind {
-    val all = listOf("family" to "家庭", "relatives" to "親友", "friends" to "朋友", "other" to "其他")
-    fun label(k: String) = all.firstOrNull { it.first == k }?.second ?: "其他"
+    val all = listOf("family" to tr("家庭"), "relatives" to tr("親友"), "friends" to tr("朋友"), "other" to tr("其他"))
+    fun label(k: String) = all.firstOrNull { it.first == k }?.second ?: tr("其他")
 }
 
 data class Group(
@@ -205,7 +207,7 @@ data class ShareLog(
     val applied: Boolean,
     @SerializedName("created_at") val createdAt: String
 ) {
-    val actionLabel: String get() = if (action == "use") "使用" else "補充"
+    val actionLabel: String get() = if (action == "use") tr("使用") else tr("補充")
 }
 
 data class AckReq(val ids: List<Long>)

@@ -1,5 +1,7 @@
 package com.lifeadmin.app.notify
 
+import com.lifeadmin.app.i18n.tr
+
 import android.content.Context
 import androidx.work.*
 import com.lifeadmin.app.App
@@ -28,8 +30,8 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val days = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - (shoe.lastUsedAt ?: shoe.createdAt))
                 Notifier.show(
                     applicationContext, Notifier.CH_ECO, 300_000 + shoe.id.toInt(),
-                    "👟 記得穿「${shoe.title}」",
-                    "這雙是環保鞋底，已經 $days 天沒穿了。環保鞋底太久沒穿會水解脆化，記得穿一下喔！",
+                    tr("👟 記得穿「{0}」", shoe.title),
+                    tr("這雙是環保鞋底，已經 {0} 天沒穿了。環保鞋底太久沒穿會水解脆化，記得穿一下喔！", days),
                     "item:${shoe.id}"
                 )
                 local.markNotified(key)
@@ -39,7 +41,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             val key = "stock:${item.id}:${item.updatedAt / TimeUnit.DAYS.toMillis(7)}" // 每週最多一次
             if (local.wasNotified(key) == null) {
                 Notifier.show(applicationContext, Notifier.CH_STOCK, 400_000 + item.id.toInt(),
-                    "🛒 該補貨了：${item.title}", "${item.stockText}，已低於你設定的補貨提醒數量。", "item:${item.id}")
+                    tr("🛒 該補貨了：{0}", item.title), tr("{0}，已低於你設定的補貨提醒數量。", item.stockText), "item:${item.id}")
                 local.markNotified(key)
             }
         }
@@ -60,13 +62,13 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             val key = "exp:${item.id}:${item.expiryDate}:$tier"
             if (local.wasNotified(key) != null) continue
             val text = when {
-                days < 0 -> "已在 ${item.expiryDate} 過期（${-days} 天前），請盡快處理。"
-                days == 0L -> "今天（${item.expiryDate}）到期！"
-                else -> "將在 $days 天後（${item.expiryDate}）到期。" + if (item.storage.isNotBlank()) "\n存放位置：${item.storage}" else ""
+                days < 0 -> tr("已在 {0} 過期（{1} 天前），請盡快處理。", item.expiryDate, -days)
+                days == 0L -> tr("今天（{0}）到期！", item.expiryDate)
+                else -> tr("將在 {0} 天後（{1}）到期。", days, item.expiryDate) + if (item.storage.isNotBlank()) tr("\n存放位置：{0}", item.storage) else ""
             }
             Notifier.show(
                 applicationContext, Notifier.CH_EXPIRY, 100_000 + item.id.toInt(),
-                "⏰ ${item.main.emoji} ${item.title} " + if (days < 0) "已過期" else "快到期了", text, "item:${item.id}"
+                "⏰ ${item.main.emoji} ${item.title} " + if (days < 0) tr("已過期") else tr("快到期了"), text, "item:${item.id}"
             )
             local.markNotified(key)
         }
@@ -82,7 +84,7 @@ class EventReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
         val e = local.event(id) ?: return Result.success()
         if (e.startAt != inputData.getLong("start_at", -1) || e.done) return Result.success() // 已修改或已完成
         val time = Instant.ofEpochMilli(e.startAt).atZone(ZoneId.systemDefault())
-        val whenText = if (e.allDay) time.format(DateTimeFormatter.ofPattern("M/d（全天）")) else time.format(DateTimeFormatter.ofPattern("M/d HH:mm"))
+        val whenText = if (e.allDay) time.format(DateTimeFormatter.ofPattern(tr("M/d（全天）"))) else time.format(DateTimeFormatter.ofPattern("M/d HH:mm"))
         Notifier.show(
             applicationContext, Notifier.CH_EVENT, 200_000 + id.toInt(),
             "📅 ${e.kind.label}：${e.title}",
@@ -96,7 +98,7 @@ class EventReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
 /** 行程時間文字（提醒用） */
 private fun whenText(e: CalendarEvent): String {
     val time = Instant.ofEpochMilli(e.startAt).atZone(ZoneId.systemDefault())
-    return (if (e.allDay) time.format(DateTimeFormatter.ofPattern("M/d（全天）")) else time.format(DateTimeFormatter.ofPattern("M/d HH:mm"))) +
+    return (if (e.allDay) time.format(DateTimeFormatter.ofPattern(tr("M/d（全天）"))) else time.format(DateTimeFormatter.ofPattern("M/d HH:mm"))) +
         (if (e.location.isNotBlank()) "  @${e.location}" else "") + (if (e.note.isNotBlank()) "\n${e.note}" else "")
 }
 
@@ -122,7 +124,7 @@ class MessageWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         if (!app.auth.isLoggedIn) return Result.success()
         app.localOrNull()?.let { local ->
             runCatching { app.social.syncAdjustments(local) }.getOrNull()?.forEach { a ->
-                val verb = if (a.action == "use") "使用了" else "補充了"
+                val verb = if (a.action == "use") tr("使用了") else tr("補充了")
                 Notifier.show(applicationContext, Notifier.CH_SHARE, 700_000 + a.itemId.toInt(),
                     "📦 ${a.who} $verb「${a.itemTitle}」", "$verb ${com.lifeadmin.app.local.Item.fmt(a.amount)} ${if (a.action == "use") "" else a.unit}".trim(),
                     "item:${a.itemId}")
@@ -136,7 +138,7 @@ class MessageWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         val fresh = unread.items.filter { (it.last?.id ?: 0) > lastNotified && it.last?.sender?.id != me }
         if (fresh.isNotEmpty()) {
             val text = fresh.take(3).joinToString("\n") { c -> "${c.title}：${c.last?.content.orEmpty().take(40)}" }
-            Notifier.show(applicationContext, Notifier.CH_MESSAGE, 500_000, "💬 ${unread.total} 則未讀訊息", text,
+            Notifier.show(applicationContext, Notifier.CH_MESSAGE, 500_000, tr("💬 {0} 則未讀訊息", unread.total), text,
                 fresh.singleOrNull()?.let { "chat:${it.conv}:${it.title}" } ?: "messages")
             app.device.lastNotifiedMessageId = fresh.maxOf { it.last!!.id }
         }

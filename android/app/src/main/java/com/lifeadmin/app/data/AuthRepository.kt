@@ -1,5 +1,7 @@
 package com.lifeadmin.app.data
 
+import com.lifeadmin.app.i18n.tr
+
 import android.content.Context
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import androidx.fragment.app.FragmentActivity
@@ -55,10 +57,10 @@ class AuthRepository(
     ): UserInfo {
         val acct = account.trim().lowercase()
         repeat(2) { attempt ->
-            onStage("安全驗證中…")
+            onStage(tr("安全驗證中…"))
             val ch = api.require { powChallenge(PowChallengeReq(purpose, acct)) }
             val solution = PowSolver.solve(ch.nonce, ch.difficulty)
-            onStage(if (purpose == "login") "登入中…" else "建立帳號中…")
+            onStage(if (purpose == "login") tr("登入中…") else tr("建立帳號中…"))
             try {
                 val pair = send(ch.challengeId, solution)
                 tokens.save(pair)
@@ -67,7 +69,7 @@ class AuthRepository(
                 if (e.code != ErrorCode.POW_INVALID || attempt == 1) throw e
             }
         }
-        throw ApiException(50000, "未知錯誤")
+        throw ApiException(50000, tr("未知錯誤"))
     }
 
     // ---------- 指紋（每個帳號一組） ----------
@@ -98,12 +100,12 @@ class AuthRepository(
             BiometricKeys.signature(local.keyAlias)
         } catch (e: KeyPermanentlyInvalidatedException) {
             removeLocal(local)
-            throw ApiException(ErrorCode.CREDENTIAL_INVALID, "手機的指紋資料已變更，基於安全請用密碼登入後重新設定指紋")
+            throw ApiException(ErrorCode.CREDENTIAL_INVALID, tr("手機的指紋資料已變更，基於安全請用密碼登入後重新設定指紋"))
         } catch (e: BiometricException) {
             removeLocal(local)
-            throw ApiException(ErrorCode.CREDENTIAL_INVALID, "本機指紋金鑰已遺失，請用密碼登入後重新設定")
+            throw ApiException(ErrorCode.CREDENTIAL_INVALID, tr("本機指紋金鑰已遺失，請用密碼登入後重新設定"))
         }
-        val unlocked = BiometricKeys.authenticate(activity, "指紋登入", local.account, sig)
+        val unlocked = BiometricKeys.authenticate(activity, tr("指紋登入"), local.account, sig)
         unlocked.update("login|${ch.challengeId}|${ch.nonce}|$deviceId".toByteArray())
         val pair = api.require { bioLogin(BioLoginReq(local.credentialId, ch.challengeId, BiometricKeys.b64(unlocked.sign()), deviceId)) }
         tokens.save(pair)
@@ -124,7 +126,7 @@ class AuthRepository(
             removeLocal(local)
             return false
         }
-        BiometricKeys.authenticate(activity, "指紋解鎖", "個人生活管家", sig)
+        BiometricKeys.authenticate(activity, tr("指紋解鎖"), tr("個人生活管家"), sig)
         return true
     }
 
@@ -132,18 +134,18 @@ class AuthRepository(
 
     /** 建立指紋登入；伺服器端每個帳號只保留一組（會取代舊的） */
     suspend fun setupFingerprint(activity: FragmentActivity): Credential {
-        val account = tokens.account ?: throw ApiException(40100, "請先登入")
+        val account = tokens.account ?: throw ApiException(40100, tr("請先登入"))
         val ch = api.require { credentialChallenge(CredentialChallengeReq(deviceId)) }
         val alias = "bio_" + UUID.randomUUID().toString().replace("-", "")
         try {
             val pub = BiometricKeys.generate(appContext, alias)
             val sig = BiometricKeys.signature(alias)
-            val unlocked = BiometricKeys.authenticate(activity, "設定指紋登入", "請使用已登錄在手機的指紋", sig, maxFailures = 3)
+            val unlocked = BiometricKeys.authenticate(activity, tr("設定指紋登入"), tr("請使用已登錄在手機的指紋"), sig, maxFailures = 3)
             unlocked.update("register|${ch.challengeId}|${ch.nonce}|$deviceId".toByteArray())
             val cred = api.require {
                 createCredential(
                     CreateCredentialReq(
-                        android.os.Build.MODEL.take(20).ifBlank { "我的手機" }, BiometricKeys.b64(pub.encoded),
+                        android.os.Build.MODEL.take(20).ifBlank { tr("我的手機") }, BiometricKeys.b64(pub.encoded),
                         ch.challengeId, BiometricKeys.b64(unlocked.sign()), deviceId
                     )
                 )

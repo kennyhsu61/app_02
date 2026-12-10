@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,13 +34,13 @@ fun RecordsScreen(onBack: () -> Unit, onOpenItem: (Long) -> Unit) {
     LaunchedEffect(query, filter, changes) { list = local.searchLogs(query, filter) }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("使用 / 補貨紀錄") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") } })
+        TopAppBar(title = { Text(tr("使用 / 補貨紀錄")) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } })
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             OutlinedTextField(
                 query, { query = it.take(40) }, singleLine = true,
-                placeholder = { Text("搜尋物品、地點、有效期限（例：2026-12）、成員") },
+                placeholder = { Text(tr("搜尋物品、地點、有效期限（例：2026-12）、成員")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
             )
@@ -48,11 +50,11 @@ fun RecordsScreen(onBack: () -> Unit, onOpenItem: (Long) -> Unit) {
             val l = list
             when {
                 l == null -> Loading()
-                l.isEmpty() -> EmptyState("🧾", if (query.isBlank()) "還沒有任何紀錄" else "找不到符合的紀錄")
+                l.isEmpty() -> EmptyState("🧾", if (query.isBlank()) tr("還沒有任何紀錄") else tr("找不到符合的紀錄"))
                 else -> {
                     if (filter == LocalRepository.LogFilter.RESTOCK || query.isNotBlank()) {
                         val spent = l.filter { it.log.action == UsageAction.RESTOCK }.mapNotNull { it.log.price }.sum()
-                        if (spent > 0) Text("合計花費 $${Item.fmt(spent)}（共 ${l.size} 筆）", color = TextSoft, fontSize = 13.sp,
+                        if (spent > 0) Text(tr("合計花費 \${0}（共 {1} 筆）", Item.fmt(spent), l.size), color = TextSoft, fontSize = 13.sp,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp)) {
@@ -79,15 +81,15 @@ private fun RecordRow(r: LogRecord, onClick: () -> Unit) {
                 Text("${r.main.emoji} ${r.itemTitle}", fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 Chip(l.action.label + when (l.action) {
                     UsageAction.USE -> if (l.amount != 1.0) " ×${Item.fmt(l.amount)}" else ""
-                    UsageAction.RESTOCK -> " +${Item.fmt(l.amount)} ${r.unit}"
-                    UsageAction.DISCARD -> if (l.amount > 0) " ${Item.fmt(l.amount)} ${r.unit}" else ""
+                    UsageAction.RESTOCK -> " +${Item.fmt(l.amount)} ${tr(r.unit)}"
+                    UsageAction.DISCARD -> if (l.amount > 0) " ${Item.fmt(l.amount)} ${tr(r.unit)}" else ""
                     else -> ""
                 }, color)
             }
-            Text(l.at.fmtDateTime() + if (l.note.isNotBlank()) "  ${l.note}" else "", color = TextSoft, fontSize = 12.sp)
+            Text(l.at.fmtDateTime() + if (l.note.isNotBlank()) "  ${tr(l.note)}" else "", color = TextSoft, fontSize = 12.sp)
             val extra = listOfNotNull(
                 l.actor.ifBlank { null }?.let { "👤 $it" },
-                l.expiryDate?.let { "有效期限 ${it.fmt()}" },
+                l.expiryDate?.let { tr("有效期限 {0}", it.fmt()) },
                 l.place.ifBlank { null }?.let { "📍 $it" },
                 l.price?.let { "$" + Item.fmt(it) }
             )

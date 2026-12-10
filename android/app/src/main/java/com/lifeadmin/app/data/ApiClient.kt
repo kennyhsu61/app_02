@@ -1,5 +1,7 @@
 package com.lifeadmin.app.data
 
+import com.lifeadmin.app.i18n.tr
+
 import com.lifeadmin.app.data.model.ApiResponse
 import com.lifeadmin.app.data.model.RefreshReq
 import com.lifeadmin.app.data.model.TokenPair
@@ -118,7 +120,7 @@ class ApiClient(
         val resp = try {
             service.block()
         } catch (e: IOException) {
-            throw ApiException(ErrorCode.NETWORK, "無法連線到伺服器，請檢查網路")
+            throw ApiException(ErrorCode.NETWORK, tr("無法連線到伺服器，請檢查網路"))
         }
         val body = resp.body()
         if (resp.isSuccessful && body != null && body.code == 0) return body.data
@@ -128,9 +130,9 @@ class ApiClient(
             }.getOrNull()
         }
         val retry = ((err?.data as? Map<*, *>)?.get("retry_after") as? Number)?.toInt() ?: 0
-        throw ApiException(err?.code ?: resp.code(), err?.message ?: "伺服器錯誤 (${resp.code()})", retry)
+        throw ApiException(err?.code ?: resp.code(), err?.message ?: tr("伺服器錯誤 ({0})", resp.code()), retry)
     }
 
     suspend fun <T> require(block: suspend ApiService.() -> retrofit2.Response<ApiResponse<T>>): T =
-        call(block) ?: throw ApiException(50000, "伺服器回應格式錯誤")
+        call(block) ?: throw ApiException(50000, tr("伺服器回應格式錯誤"))
 }

@@ -54,6 +54,10 @@ object Tabs {
 
 // BiometricPrompt 需要 FragmentActivity
 class MainActivity : FragmentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.lifeadmin.app.i18n.I18n.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)

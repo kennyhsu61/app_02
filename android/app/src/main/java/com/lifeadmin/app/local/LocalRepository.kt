@@ -1,5 +1,7 @@
 package com.lifeadmin.app.local
 
+import com.lifeadmin.app.i18n.tr
+
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -44,7 +46,7 @@ class LocalRepository(context: Context, val userId: Long) {
 
     // ---------- 物品 ----------
 
-    enum class StatusFilter(val label: String) { ACTIVE("使用中"), ENDED("已結束"), ALL("全部") }
+    enum class StatusFilter(val label: String) { ACTIVE(tr("使用中")), ENDED(tr("已結束")), ALL(tr("全部")) }
 
     suspend fun items(
         main: MainCategory? = null,
@@ -250,7 +252,7 @@ class LocalRepository(context: Context, val userId: Long) {
         if (empty) u = u.copy(status = ItemStatus.DISCARDED)
         u = withBatchExpiry(u)
         writeItem(u)
-        log(it.id, UsageAction.DISCARD, b.left, note.ifBlank { "丟棄一批" + (b.expiryDate?.let { d -> "（$d 到期）" } ?: "") },
+        log(it.id, UsageAction.DISCARD, b.left, note.ifBlank { tr("丟棄一批") + (b.expiryDate?.let { d -> tr("（{0} 到期）", d) } ?: "") },
             expiry = b.expiryDate)
         changed()
         u
@@ -290,7 +292,7 @@ class LocalRepository(context: Context, val userId: Long) {
         val units = stockUnits(i)
         if (units <= 0.0001) return
         insertBatch(ItemBatch(itemId = i.id, left = units, expiryDate = i.expiryDate, purchaseDate = i.purchaseDate,
-            place = i.purchasePlace, price = i.price, note = "原有庫存", createdAt = i.createdAt))
+            place = i.purchasePlace, price = i.price, note = tr("原有庫存"), createdAt = i.createdAt))
     }
 
     private fun deductBatches(itemId: Long, units: Double) {
@@ -342,10 +344,10 @@ class LocalRepository(context: Context, val userId: Long) {
     // ---------- 紀錄搜尋 ----------
 
     enum class LogFilter(val label: String, val actions: Set<UsageAction>?) {
-        ALL("全部", null),
-        RESTOCK("補貨", setOf(UsageAction.RESTOCK)),
-        USE("使用", setOf(UsageAction.USE)),
-        OTHER("用完 / 丟棄 / 其他", setOf(UsageAction.USED_UP, UsageAction.BROKEN, UsageAction.DISCARD, UsageAction.GIVE, UsageAction.RESTORE))
+        ALL(tr("全部"), null),
+        RESTOCK(tr("補貨"), setOf(UsageAction.RESTOCK)),
+        USE(tr("使用"), setOf(UsageAction.USE)),
+        OTHER(tr("用完 / 丟棄 / 其他"), setOf(UsageAction.USED_UP, UsageAction.BROKEN, UsageAction.DISCARD, UsageAction.GIVE, UsageAction.RESTORE))
     }
 
     /** 搜尋所有物品的使用 / 補貨紀錄（物品名稱、品牌、備註、購買地點、有效期限、成員名稱） */
@@ -485,7 +487,7 @@ class LocalRepository(context: Context, val userId: Long) {
 
     /** 「今天穿這套」：每件記錄一次使用 */
     suspend fun wear(ids: List<Long>) {
-        ids.forEach { useItem(it, 1.0, "穿搭") }
+        ids.forEach { useItem(it, 1.0, tr("穿搭")) }
     }
 
     // ---------- 行事曆 ----------

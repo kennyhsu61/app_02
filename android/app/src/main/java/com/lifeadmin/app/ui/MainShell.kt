@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -80,13 +82,13 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
         openRoute(nav, r) { tab = it }
     }
 
-    val titles = listOf("生活管家", "我的物品", "穿搭", "行事曆", "社群")
+    val titles = listOf(tr("生活管家"), tr("我的物品"), tr("穿搭"), tr("行事曆"), tr("社群"))
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (tab == Tabs.HOME) "嗨，${app.tokens.displayName}" else titles[tab], fontWeight = FontWeight.Bold) },
+                title = { Text(if (tab == Tabs.HOME) tr("嗨，{0}", app.tokens.displayName) else titles[tab], fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = { nav.navigate(Routes.SETTINGS) }) { Icon(Icons.Filled.Settings, "設定") }
+                    IconButton(onClick = { nav.navigate(Routes.SETTINGS) }) { Icon(Icons.Filled.Settings, tr("設定")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
@@ -94,11 +96,11 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
         bottomBar = {
             NavigationBar(containerColor = Color.White) {
                 val tabsDef = listOf(
-                    Triple("首頁", Icons.Filled.Home, Tabs.HOME),
-                    Triple("物品", Icons.AutoMirrored.Filled.List, Tabs.ITEMS),
-                    Triple("穿搭", Icons.Filled.Face, Tabs.OUTFIT),
-                    Triple("行事曆", Icons.Filled.DateRange, Tabs.CALENDAR),
-                    Triple("社群", Icons.Filled.Person, Tabs.SOCIAL)
+                    Triple(tr("首頁"), Icons.Filled.Home, Tabs.HOME),
+                    Triple(tr("物品"), Icons.AutoMirrored.Filled.List, Tabs.ITEMS),
+                    Triple(tr("穿搭"), Icons.Filled.Face, Tabs.OUTFIT),
+                    Triple(tr("行事曆"), Icons.Filled.DateRange, Tabs.CALENDAR),
+                    Triple(tr("社群"), Icons.Filled.Person, Tabs.SOCIAL)
                 )
                 tabsDef.forEach { (label, icon, idx) ->
                     NavigationBarItem(
@@ -126,27 +128,27 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
     inviteConfirm?.let { code ->
         AlertDialog(
             onDismissRequest = { inviteConfirm = null },
-            title = { Text("加好友") },
-            text = { Text("你開啟了一個好友邀請連結。\n確定要接受並加對方為好友嗎？\n（只接受你認識的人傳來的 QR Code）") },
+            title = { Text(tr("加好友")) },
+            text = { Text(tr("你開啟了一個好友邀請連結。\n確定要接受並加對方為好友嗎？\n（只接受你認識的人傳來的 QR Code）")) },
             confirmButton = {
                 TextButton(onClick = {
                     inviteConfirm = null
                     scope.launch {
                         inviteResult = try {
                             val r = app.social.acceptInvite(code)
-                            if (r.already) "你和 ${r.friend.display} 已經是好友了" else "已和 ${r.friend.display} 成為好友！"
+                            if (r.already) tr("你和 {0} 已經是好友了", r.friend.display) else tr("已和 {0} 成為好友！", r.friend.display)
                         } catch (e: Throwable) {
                             friendlyError(e)
                         }
                     }
-                }) { Text("接受") }
+                }) { Text(tr("接受")) }
             },
-            dismissButton = { TextButton(onClick = { inviteConfirm = null }) { Text("取消") } }
+            dismissButton = { TextButton(onClick = { inviteConfirm = null }) { Text(tr("取消")) } }
         )
     }
     inviteResult?.let { msg ->
-        AlertDialog(onDismissRequest = { inviteResult = null }, title = { Text("加好友") }, text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { inviteResult = null }) { Text("好") } })
+        AlertDialog(onDismissRequest = { inviteResult = null }, title = { Text(tr("加好友")) }, text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { inviteResult = null }) { Text(tr("好")) } })
     }
 }
 
@@ -190,22 +192,22 @@ fun HomeScreen(nav: NavHostController, onTab: (Int) -> Unit, onCategory: (MainCa
     if (ecoAlert.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { ecoAlert = emptyList() },
-            title = { Text("⚠️ 環保鞋底該穿了") },
+            title = { Text(tr("⚠️ 環保鞋底該穿了")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("以下鞋子超過 1 個月沒穿，環保鞋底太久沒穿會水解脆化（鞋底變黏、龜裂、剝落）：", fontSize = 14.sp)
+                    Text(tr("以下鞋子超過 1 個月沒穿，環保鞋底太久沒穿會水解脆化（鞋底變黏、龜裂、剝落）："), fontSize = 14.sp)
                     ecoAlert.forEach { shoe ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("• ${shoe.title}（${shoe.daysSinceWorn()} 天）", Modifier.weight(1f), fontSize = 14.sp)
+                            Text(tr("• {0}（{1} 天）", shoe.title, shoe.daysSinceWorn()), Modifier.weight(1f), fontSize = 14.sp)
                             TextButton(onClick = {
-                                scope.launch { local.useItem(shoe.id, 1.0, "今天穿") }
+                                scope.launch { local.useItem(shoe.id, 1.0, tr("今天穿")) }
                                 ecoAlert = ecoAlert.filter { it.id != shoe.id }
-                            }) { Text("今天穿了") }
+                            }) { Text(tr("今天穿了")) }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { ecoAlert = emptyList() }) { Text("知道了") } }
+            confirmButton = { TextButton(onClick = { ecoAlert = emptyList() }) { Text(tr("知道了")) } }
         )
     }
 
@@ -228,36 +230,36 @@ fun HomeScreen(nav: NavHostController, onTab: (Int) -> Unit, onCategory: (MainCa
             }
             if (spend > 0) {
                 Spacer(Modifier.height(8.dp))
-                Text("本月購買花費：$${Item.fmt(spend)}", color = TextSoft, fontSize = 13.sp)
+                Text(tr("本月購買花費：\${0}", Item.fmt(spend)), color = TextSoft, fontSize = 13.sp)
             }
         }
 
-        item { SectionTitle("⏰ 即將到期（30 天內）") }
-        if (expiring.isEmpty()) item { HintCard("目前沒有快到期的物品 👍") }
+        item { SectionTitle(tr("⏰ 即將到期（30 天內）")) }
+        if (expiring.isEmpty()) item { HintCard(tr("目前沒有快到期的物品 👍")) }
         items(expiring, key = { "e${it.id}" }) { ItemRow(it) { nav.navigate(Routes.item(it.id)) } }
 
         if (eco.isNotEmpty()) {
-            item { SectionTitle("👟 環保鞋底該穿了") }
+            item { SectionTitle(tr("👟 環保鞋底該穿了")) }
             items(eco, key = { "s${it.id}" }) { shoe ->
                 ItemRow(shoe, extra = {
-                    TextButton(onClick = { scope.launch { local.useItem(shoe.id, 1.0, "今天穿") } }) { Text("今天穿了") }
+                    TextButton(onClick = { scope.launch { local.useItem(shoe.id, 1.0, tr("今天穿")) } }) { Text(tr("今天穿了")) }
                 }) { nav.navigate(Routes.item(shoe.id)) }
             }
         }
         if (low.isNotEmpty()) {
-            item { SectionTitle("🛒 該補貨了") }
+            item { SectionTitle(tr("🛒 該補貨了")) }
             items(low, key = { "l${it.id}" }) { ItemRow(it) { nav.navigate(Routes.item(it.id)) } }
         }
 
         item {
-            SectionTitle("📅 今天", action = { TextButton(onClick = { onTab(Tabs.CALENDAR) }) { Text("行事曆") } })
+            SectionTitle(tr("📅 今天"), action = { TextButton(onClick = { onTab(Tabs.CALENDAR) }) { Text(tr("行事曆")) } })
         }
-        if (today.isEmpty()) item { HintCard("今天沒有安排行程") }
+        if (today.isEmpty()) item { HintCard(tr("今天沒有安排行程")) }
         items(today, key = { "t${it.id}" }) { EventRow(it, onToggle = { e -> scope.launch { local.setDone(e.id, !e.done) } }) { onTab(Tabs.CALENDAR) } }
 
         val otherTasks = tasks.filter { t -> today.none { it.id == t.id } }
         if (otherTasks.isNotEmpty()) {
-            item { SectionTitle("✅ 未完成的工作") }
+            item { SectionTitle(tr("✅ 未完成的工作")) }
             items(otherTasks.take(10), key = { "k${it.id}" }) { EventRow(it, showDate = true, onToggle = { e -> scope.launch { local.setDone(e.id, !e.done) } }) { onTab(Tabs.CALENDAR) } }
         }
         item { Spacer(Modifier.height(24.dp)) }
@@ -281,16 +283,16 @@ fun ItemRow(item: Item, extra: (@Composable () -> Unit)? = null, onClick: () -> 
             ItemPhoto(item, 56.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.title.ifBlank { "(未命名)" }, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title.ifBlank { tr("(未命名)") }, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOf(item.main.label, item.sub, item.size).filter { it.isNotBlank() }.joinToString(" · "),
+                    listOf(item.main.label, tr(item.sub), item.size).filter { it.isNotBlank() }.joinToString(" · "),
                     fontSize = 13.sp, color = TextSoft, maxLines = 1
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(item.stockText, fontSize = 12.sp, color = TextSoft)
                     ExpiryChip(item)
                     if (item.status != ItemStatus.ACTIVE) Chip(item.status.label, TextSoft)
-                    if (item.shared) Chip("共享中", Brand)
+                    if (item.shared) Chip(tr("共享中"), Brand)
                 }
             }
             extra?.invoke()

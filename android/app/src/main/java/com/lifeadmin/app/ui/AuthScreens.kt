@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,6 +50,8 @@ private fun AuthBackground(content: @Composable ColumnScope.() -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 24.dp, vertical = 32.dp),
             content = content
         )
+        // 登入前也能切換語言
+        LanguageButton(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(4.dp))
     }
 }
 
@@ -59,8 +63,8 @@ private fun Logo() {
         }
         Spacer(Modifier.width(14.dp))
         Column {
-            Text("個人生活管家", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = TextStrong)
-            Text("物品・到期・穿搭・行事曆・家人共享", color = TextSoft, fontSize = 13.sp)
+            Text(tr("個人生活管家"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = TextStrong)
+            Text(tr("物品・到期・穿搭・行事曆・家人共享"), color = TextSoft, fontSize = 13.sp)
         }
     }
 }
@@ -72,7 +76,7 @@ fun PasswordField(value: String, onChange: (String) -> Unit, label: String, enab
         value = value, onValueChange = { onChange(it.take(64)) }, label = { Text(label) }, singleLine = true, enabled = enabled,
         visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
-        trailingIcon = { if (value.isNotEmpty()) TextButton(onClick = { show = !show }) { Text(if (show) "隱藏" else "顯示") } },
+        trailingIcon = { if (value.isNotEmpty()) TextButton(onClick = { show = !show }) { Text(if (show) tr("隱藏") else tr("顯示")) } },
         modifier = Modifier.fillMaxWidth()
     )
 }
@@ -115,10 +119,10 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
         BiometricKeys.unavailableReason(context)?.let { error = it; return }
         val cred = repo.preferredCredential(account)
         if (cred == null) {
-            error = "此裝置尚未設定指紋登入，請先用帳號密碼登入後到「設定」開啟"
+            error = tr("此裝置尚未設定指紋登入，請先用帳號密碼登入後到「設定」開啟")
             return
         }
-        loading = true; stage = "指紋驗證中…"
+        loading = true; stage = tr("指紋驗證中…")
         scope.launch {
             try {
                 done(repo.biometricLogin(context.findActivity(), cred).account)
@@ -135,25 +139,25 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
         Spacer(Modifier.height(32.dp))
         Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp)) {
-                Text("登入", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(tr("登入"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
-                    value = account, onValueChange = { account = it.take(20) }, label = { Text("帳號") }, singleLine = true, enabled = !loading,
+                    value = account, onValueChange = { account = it.take(20) }, label = { Text(tr("帳號")) }, singleLine = true, enabled = !loading,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(12.dp))
-                PasswordField(password, { password = it }, "密碼", enabled = !loading)
+                PasswordField(password, { password = it }, tr("密碼"), enabled = !loading)
                 Row(Modifier.clickable { rememberMe = !rememberMe }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(rememberMe, { rememberMe = it })
-                    Text("記住帳號")
+                    Text(tr("記住帳號"))
                 }
                 ErrorText(error)
                 Spacer(Modifier.height(12.dp))
-                LoadingButton("登入", loading, stage, enabled = accountPattern.matches(account) && password.isNotEmpty(), onClick = ::passwordLogin)
+                LoadingButton(tr("登入"), loading, stage, enabled = accountPattern.matches(account) && password.isNotEmpty(), onClick = ::passwordLogin)
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onRegister, enabled = !loading, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("還沒有帳號？立即註冊", fontSize = 16.sp)
+                    Text(tr("還沒有帳號？立即註冊"), fontSize = 16.sp)
                 }
             }
         }
@@ -162,11 +166,11 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
             Surface(shape = CircleShape, color = Color.White, shadowElevation = 6.dp,
                 modifier = Modifier.size(84.dp).clickable(enabled = !loading, onClick = ::fingerprintLogin)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_fingerprint), "指紋登入", tint = Brand, modifier = Modifier.size(50.dp))
+                    Icon(painterResource(R.drawable.ic_fingerprint), tr("指紋登入"), tint = Brand, modifier = Modifier.size(50.dp))
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text("指紋登入", color = TextStrong)
+            Text(tr("指紋登入"), color = TextStrong)
         }
     }
 }
@@ -195,32 +199,32 @@ fun RegisterScreen(onBack: () -> Unit, onRegistered: () -> Unit) {
     val canSubmit = accountOk && emailOk && phoneOk && pwOk && password == confirm && nickname.length <= 20
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("註冊會員") }, navigationIcon = {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+        TopAppBar(title = { Text(tr("註冊會員")) }, navigationIcon = {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) }
         })
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp)) {
-            OutlinedTextField(account, { account = it.take(20) }, label = { Text("帳號 *") }, singleLine = true,
-                supportingText = { Text("4~20 碼英文、數字或底線") }, isError = account.isNotEmpty() && !accountOk,
+            OutlinedTextField(account, { account = it.take(20) }, label = { Text(tr("帳號 *")) }, singleLine = true,
+                supportingText = { Text(tr("4~20 碼英文、數字或底線")) }, isError = account.isNotEmpty() && !accountOk,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
             OutlinedTextField(email, { email = it.take(254) }, label = { Text("E-Mail *") }, singleLine = true,
-                isError = email.isNotEmpty() && !emailOk, supportingText = { Text("必填，可用於找回帳號") },
+                isError = email.isNotEmpty() && !emailOk, supportingText = { Text(tr("必填，可用於找回帳號")) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(phone, { phone = it.take(20) }, label = { Text("電話（選填）") }, singleLine = true, isError = !phoneOk,
+            OutlinedTextField(phone, { phone = it.take(20) }, label = { Text(tr("電話（選填）")) }, singleLine = true, isError = !phoneOk,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(nickname, { nickname = it.take(20) }, label = { Text("暱稱（選填，好友看到的名字）") }, singleLine = true,
+            OutlinedTextField(nickname, { nickname = it.take(20) }, label = { Text(tr("暱稱（選填，好友看到的名字）")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            PasswordField(password, { password = it }, "密碼 *", imeAction = ImeAction.Next)
-            Text("8~64 碼，需同時包含英文字母與數字，且不可包含帳號", color = if (password.isNotEmpty() && !pwOk) Danger else TextSoft, fontSize = 12.sp)
+            PasswordField(password, { password = it }, tr("密碼 *"), imeAction = ImeAction.Next)
+            Text(tr("8~64 碼，需同時包含英文字母與數字，且不可包含帳號"), color = if (password.isNotEmpty() && !pwOk) Danger else TextSoft, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
-            PasswordField(confirm, { confirm = it }, "再輸入一次密碼 *")
-            if (confirm.isNotEmpty() && confirm != password) Text("兩次密碼不一致", color = Danger, fontSize = 12.sp)
+            PasswordField(confirm, { confirm = it }, tr("再輸入一次密碼 *"))
+            if (confirm.isNotEmpty() && confirm != password) Text(tr("兩次密碼不一致"), color = Danger, fontSize = 12.sp)
             Spacer(Modifier.height(12.dp))
             ErrorText(error)
             Spacer(Modifier.height(12.dp))
-            LoadingButton("建立帳號", loading, stage, enabled = canSubmit) {
+            LoadingButton(tr("建立帳號"), loading, stage, enabled = canSubmit) {
                 error = null; loading = true
                 scope.launch {
                     try {
@@ -255,7 +259,7 @@ fun LockScreen(onUnlocked: () -> Unit, onUsePassword: () -> Unit) {
         scope.launch {
             try {
                 if (app.auth.unlockWithFingerprint(context.findActivity())) onUnlocked()
-                else error = "此裝置的指紋已變更或失效，請改用密碼登入"
+                else error = tr("此裝置的指紋已變更或失效，請改用密碼登入")
             } catch (e: Throwable) {
                 error = friendlyError(e)
             } finally {
@@ -269,20 +273,20 @@ fun LockScreen(onUnlocked: () -> Unit, onUsePassword: () -> Unit) {
         Logo()
         Spacer(Modifier.height(64.dp))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("歡迎回來，${app.tokens.displayName}", fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            Text(tr("歡迎回來，{0}", app.tokens.displayName), fontSize = 20.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(32.dp))
             Surface(shape = CircleShape, color = Color.White, shadowElevation = 6.dp,
                 modifier = Modifier.size(104.dp).clickable(enabled = !busy, onClick = ::unlock)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_fingerprint), "指紋解鎖", tint = Brand, modifier = Modifier.size(64.dp))
+                    Icon(painterResource(R.drawable.ic_fingerprint), tr("指紋解鎖"), tint = Brand, modifier = Modifier.size(64.dp))
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("點一下以指紋解鎖", color = TextSoft)
+            Text(tr("點一下以指紋解鎖"), color = TextSoft)
             Spacer(Modifier.height(16.dp))
             ErrorText(error)
             Spacer(Modifier.height(32.dp))
-            TextButton(onClick = onUsePassword) { Text("改用帳號密碼登入") }
+            TextButton(onClick = onUsePassword) { Text(tr("改用帳號密碼登入")) }
         }
     }
 }
@@ -304,20 +308,20 @@ fun FingerprintOnboarding(onDone: () -> Unit) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(painterResource(R.drawable.ic_fingerprint), null, tint = Brand, modifier = Modifier.size(88.dp))
             Spacer(Modifier.height(16.dp))
-            Text("要開啟指紋登入嗎？", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(tr("要開啟指紋登入嗎？"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text("開啟後可用指紋快速登入，也可用指紋解鎖 APP（沒有網路也能用）。之後也可以在「設定」開啟或關閉。",
+            Text(tr("開啟後可用指紋快速登入，也可用指紋解鎖 APP（沒有網路也能用）。之後也可以在「設定」開啟或關閉。"),
                 color = TextSoft, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
             if (unavailable != null) Text(unavailable, color = Warn, textAlign = TextAlign.Center)
             ErrorText(error)
             Spacer(Modifier.height(16.dp))
-            LoadingButton("開啟指紋登入", busy, "設定中…", enabled = unavailable == null) {
+            LoadingButton(tr("開啟指紋登入"), busy, tr("設定中…"), enabled = unavailable == null) {
                 error = null; busy = true
                 scope.launch {
                     try {
                         app.auth.setupFingerprint(context.findActivity())
-                        context.toast("已開啟指紋登入")
+                        context.toast(tr("已開啟指紋登入"))
                         onDone()
                     } catch (e: Throwable) {
                         error = friendlyError(e)
@@ -326,7 +330,7 @@ fun FingerprintOnboarding(onDone: () -> Unit) {
                     }
                 }
             }
-            TextButton(onClick = onDone) { Text("先跳過") }
+            TextButton(onClick = onDone) { Text(tr("先跳過")) }
         }
     }
 }

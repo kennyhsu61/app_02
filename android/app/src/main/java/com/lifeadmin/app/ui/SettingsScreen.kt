@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
@@ -45,7 +47,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("設定") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") } })
+        TopAppBar(title = { Text(tr("設定")) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } })
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -59,19 +61,19 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                             Text(it.email, color = TextSoft, fontSize = 13.sp)
                             if (it.phone.isNotBlank()) Text(it.phone, color = TextSoft, fontSize = 13.sp)
                         }
-                        meError?.let { Text("（離線中，無法讀取會員資料）", color = TextSoft, fontSize = 12.sp) }
+                        meError?.let { Text(tr("（離線中，無法讀取會員資料）"), color = TextSoft, fontSize = 12.sp) }
                     }
-                    TextButton(onClick = { editProfile = true }, enabled = me != null) { Text("編輯") }
+                    TextButton(onClick = { editProfile = true }, enabled = me != null) { Text(tr("編輯")) }
                 }
             }
 
-            SectionTitle("安全")
+            SectionTitle(tr("安全"))
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("指紋登入 / 解鎖", fontSize = 16.sp)
-                            Text(if (hasFp) "已開啟（每個帳號一組，重新設定會取代舊的）" else BiometricKeys.unavailableReason(context) ?: "未開啟",
+                            Text(tr("指紋登入 / 解鎖"), fontSize = 16.sp)
+                            Text(if (hasFp) tr("已開啟（每個帳號一組，重新設定會取代舊的）") else BiometricKeys.unavailableReason(context) ?: tr("未開啟"),
                                 color = TextSoft, fontSize = 13.sp)
                         }
                         if (fpBusy) CircularProgressIndicator(Modifier.size(24.dp))
@@ -81,7 +83,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                                 try {
                                     if (on) app.auth.setupFingerprint(context.findActivity()) else app.auth.removeFingerprint()
                                     hasFp = app.auth.currentCredential() != null
-                                    context.toast(if (hasFp) "已開啟指紋登入" else "已關閉指紋登入")
+                                    context.toast(if (hasFp) tr("已開啟指紋登入") else tr("已關閉指紋登入"))
                                 } catch (e: Throwable) {
                                     friendlyError(e)?.let(context::toast)
                                 } finally {
@@ -91,44 +93,51 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                         }, enabled = BiometricKeys.unavailableReason(context) == null || hasFp)
                     }
                     HorizontalDivider()
-                    ClickRow("修改密碼", onClick = { changePw = true })
+                    ClickRow(tr("修改密碼"), onClick = { changePw = true })
                 }
             }
 
-            SectionTitle("通知")
+            var langDialog by remember { mutableStateOf(false) }
+            SectionTitle(LANGUAGE_TITLE)
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                ClickRow("🌐 " + com.lifeadmin.app.i18n.I18n.lang.label, tr("點選切換語言（APP 會重新啟動）"), onClick = { langDialog = true })
+            }
+            if (langDialog) LanguageDialog { langDialog = false }
+
+            SectionTitle(tr("通知"))
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column {
                     ClickRow(
-                        "通知權限", if (canNotify) "已開啟：到期、環保鞋底、行事曆、訊息提醒" else "未開啟，將收不到到期提醒（點此開啟）",
+                        tr("通知權限"), if (canNotify) tr("已開啟：到期、環保鞋底、行事曆、訊息提醒") else tr("未開啟，將收不到到期提醒（點此開啟）"),
                         onClick = {
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
                         }
                     )
                     HorizontalDivider()
-                    ClickRow("立即檢查到期提醒", "到期前 1 個月 / 1 週 / 1 天各提醒一次", onClick = {
+                    ClickRow(tr("立即檢查到期提醒"), tr("到期前 1 個月 / 1 週 / 1 天各提醒一次"), onClick = {
                         canNotify = Notifier.canNotify(context)
-                        Scheduler.checkNow(context); context.toast("檢查中，有需要提醒的物品會跳出通知")
+                        Scheduler.checkNow(context); context.toast(tr("檢查中，有需要提醒的物品會跳出通知"))
                     })
                 }
             }
 
-            SectionTitle("關於")
+            SectionTitle(tr("關於"))
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("個人生活管家 v${BuildConfig.VERSION_NAME}")
-                    Text("個人物品存在本機（離線可用）；會員、好友、群組、訊息與共享物品存在伺服器", color = TextSoft, fontSize = 13.sp)
-                    Text("伺服器：${BuildConfig.API_BASE_URL}", color = TextSoft, fontSize = 12.sp)
+                    Text(tr("個人生活管家 v{0}", BuildConfig.VERSION_NAME))
+                    Text(tr("個人物品存在本機（離線可用）；會員、好友、群組、訊息與共享物品存在伺服器"), color = TextSoft, fontSize = 13.sp)
+                    Text(tr("伺服器：{0}", BuildConfig.API_BASE_URL), color = TextSoft, fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(24.dp))
-            OutlinedButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) { Text("登出", color = Danger) }
+            OutlinedButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("登出"), color = Danger) }
             Spacer(Modifier.height(24.dp))
         }
     }
 
     if (editProfile) me?.let { m -> ProfileDialog(m, onDismiss = { editProfile = false }) { me = it; editProfile = false } }
     if (changePw) ChangePasswordDialog { changePw = false }
-    if (confirmLogout) ConfirmDialog("登出", "確定要登出嗎？（手機上的物品資料會保留，下次登入同帳號即可看到）", "登出", danger = true,
+    if (confirmLogout) ConfirmDialog(tr("登出"), tr("確定要登出嗎？（手機上的物品資料會保留，下次登入同帳號即可看到）"), tr("登出"), danger = true,
         onDismiss = { confirmLogout = false }, onConfirm = onLogout)
 }
 
@@ -143,13 +152,13 @@ private fun ProfileDialog(me: Me, onDismiss: () -> Unit, onSaved: (Me) -> Unit) 
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("會員資料") },
+        title = { Text(tr("會員資料")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(nickname, { nickname = it.take(20) }, label = { Text("暱稱") }, singleLine = true)
+                OutlinedTextField(nickname, { nickname = it.take(20) }, label = { Text(tr("暱稱")) }, singleLine = true)
                 OutlinedTextField(email, { email = it.take(254) }, label = { Text("E-Mail *") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-                OutlinedTextField(phone, { phone = it.take(20) }, label = { Text("電話（選填）") }, singleLine = true,
+                OutlinedTextField(phone, { phone = it.take(20) }, label = { Text(tr("電話（選填）")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
                 ErrorText(error)
             }
@@ -160,9 +169,9 @@ private fun ProfileDialog(me: Me, onDismiss: () -> Unit, onSaved: (Me) -> Unit) 
                 scope.launch {
                     try { onSaved(app.auth.updateMe(email, phone, nickname)) } catch (e: Throwable) { error = friendlyError(e) } finally { busy = false }
                 }
-            }) { Text("儲存") }
+            }) { Text(tr("儲存")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 
@@ -178,14 +187,14 @@ private fun ChangePasswordDialog(onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("修改密碼") },
+        title = { Text(tr("修改密碼")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PasswordField(old, { old = it }, "目前密碼")
-                PasswordField(new, { new = it }, "新密碼（8~64 碼英數混合）")
-                PasswordField(confirm, { confirm = it }, "再輸入一次新密碼")
-                if (confirm.isNotEmpty() && confirm != new) Text("兩次密碼不一致", color = Danger, fontSize = 12.sp)
-                Text("修改後，其他裝置會被登出", color = TextSoft, fontSize = 12.sp)
+                PasswordField(old, { old = it }, tr("目前密碼"))
+                PasswordField(new, { new = it }, tr("新密碼（8~64 碼英數混合）"))
+                PasswordField(confirm, { confirm = it }, tr("再輸入一次新密碼"))
+                if (confirm.isNotEmpty() && confirm != new) Text(tr("兩次密碼不一致"), color = Danger, fontSize = 12.sp)
+                Text(tr("修改後，其他裝置會被登出"), color = TextSoft, fontSize = 12.sp)
                 ErrorText(error)
             }
         },
@@ -194,11 +203,11 @@ private fun ChangePasswordDialog(onDismiss: () -> Unit) {
                 busy = true
                 scope.launch {
                     try {
-                        app.auth.changePassword(old, new); context.toast("密碼已修改"); onDismiss()
+                        app.auth.changePassword(old, new); context.toast(tr("密碼已修改")); onDismiss()
                     } catch (e: Throwable) { error = friendlyError(e) } finally { busy = false }
                 }
-            }) { Text("修改") }
+            }) { Text(tr("修改")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }

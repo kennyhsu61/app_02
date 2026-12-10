@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -87,7 +89,7 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
     LaunchedEffect(id) { if (id != 0L) hasBatches = local.batches(id).isNotEmpty() }
 
     fun setPhoto(name: String?) {
-        if (name == null) { context.toast("無法讀取照片"); return }
+        if (name == null) { context.toast(tr("無法讀取照片")); return }
         newPhotos = ArrayList(newPhotos + name)
         item = if (photoForStorage) item.copy(storagePhoto = name) else item.copy(photo = name)
     }
@@ -101,23 +103,23 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = cameraPath?.let(::File)
         cameraPath = null
-        if (f == null) { if (ok) context.toast("找不到剛拍的照片，請再拍一次"); return@rememberLauncherForActivityResult }
+        if (f == null) { if (ok) context.toast(tr("找不到剛拍的照片，請再拍一次")); return@rememberLauncherForActivityResult }
         scope.launch {
             // 有些相機 APP 會晚一點才寫完檔案，或明明存好了卻回傳「取消」：以檔案實際內容為準
             var tries = 0
             while (ok && f.length() == 0L && tries < 15) { delay(200); tries++ }
             if (f.length() > 0L) setPhoto(app.photos.importFile(f))
-            else { f.delete(); if (ok) context.toast("沒有取得照片，請再拍一次") }
+            else { f.delete(); if (ok) context.toast(tr("沒有取得照片，請再拍一次")) }
         }
     }
     fun launchCamera(forStorage: Boolean) {
         photoForStorage = forStorage
         val (uri, f) = app.photos.newCameraUri()
         cameraPath = f.absolutePath
-        runCatching { takePicture.launch(uri) }.onFailure { cameraPath = null; f.delete(); context.toast("找不到可用的相機 APP") }
+        runCatching { takePicture.launch(uri) }.onFailure { cameraPath = null; f.delete(); context.toast(tr("找不到可用的相機 APP")) }
     }
     val cameraPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCamera(photoForStorage) else context.toast("需要相機權限才能拍照")
+        if (granted) launchCamera(photoForStorage) else context.toast(tr("需要相機權限才能拍照"))
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { setPhoto(app.photos.import(uri)) }
@@ -130,10 +132,10 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
 
     fun save() {
         val q = qty.toDoubleOrNull()
-        if (item.name.isBlank()) { error = "請輸入名稱"; return }
-        if (q == null || q < 0) { error = "數量格式錯誤"; return }
+        if (item.name.isBlank()) { error = tr("請輸入名稱"); return }
+        if (q == null || q < 0) { error = tr("數量格式錯誤"); return }
         val p = portions.toDoubleOrNull() ?: 0.0
-        if (item.useType == UseType.PORTION && p <= 0) { error = "請輸入每${item.unit.ifBlank { "份" }}可使用幾次"; return }
+        if (item.useType == UseType.PORTION && p <= 0) { error = tr("請輸入每{0}可使用幾次", item.unit.ifBlank { tr("份") }); return }
         val isNew = item.id == 0L
         val rem = when {
             item.useType != UseType.PORTION -> 0.0
@@ -173,20 +175,20 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
                 photoForStorage = forStorage
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launchCamera(forStorage)
                 else cameraPerm.launch(Manifest.permission.CAMERA)
-            }, modifier = Modifier.weight(1f)) { Text("📷 拍照") }
+            }, modifier = Modifier.weight(1f)) { Text(tr("📷 拍照")) }
             OutlinedButton(onClick = {
                 photoForStorage = forStorage
                 pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, modifier = Modifier.weight(1f)) { Text("🖼 選照片") }
-            if (hasPhoto) TextButton(onClick = onRemove) { Text("移除") }
+            }, modifier = Modifier.weight(1f)) { Text(tr("🖼 選照片")) }
+            if (hasPhoto) TextButton(onClick = onRemove) { Text(tr("移除")) }
         }
     }
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(if (id == 0L) "新增物品" else "編輯物品") },
-            navigationIcon = { IconButton(onClick = ::cancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") } },
-            actions = { TextButton(onClick = ::save, enabled = !saving) { Text("儲存", fontWeight = FontWeight.Bold) } }
+            title = { Text(if (id == 0L) tr("新增物品") else tr("編輯物品")) },
+            navigationIcon = { IconButton(onClick = ::cancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } },
+            actions = { TextButton(onClick = ::save, enabled = !saving) { Text(tr("儲存"), fontWeight = FontWeight.Bold) } }
         )
     }) { pad ->
         if (!loaded) { Box(Modifier.padding(pad)) { Loading() }; return@Scaffold }
@@ -201,75 +203,75 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
             }
             PhotoButtons(item.photo != null, forStorage = false, onRemove = { item = item.copy(photo = null) })
 
-            SectionTitle("分類")
-            Dropdown("大類別", MainCategory.entries, item.main, { "${it.emoji} ${it.label}" }, { m ->
+            SectionTitle(tr("分類"))
+            Dropdown(tr("大類別"), MainCategory.entries, item.main, { "${it.emoji} ${it.label}" }, { m ->
                 if (m != item.main) item = item.copy(main = m, sub = "", useType = if (item.id == 0L) m.defaultUseType else item.useType,
                     unit = if (item.id == 0L) defaultUnit(m) else item.unit)
             })
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Dropdown("細類", subs.map { it.name }, item.sub.ifBlank { null }, { it }, {
+                Dropdown(tr("細類"), subs.map { it.name }, item.sub.ifBlank { null }, { tr(it) }, {
                     item = item.copy(sub = it, ecoSole = item.ecoSole && (it in ECO_SOLE_SUBS || it == original?.sub))
                 }, Modifier.weight(1f))
-                IconButton(onClick = { addSub = true }) { Icon(Icons.Filled.Add, "新增細類") }
+                IconButton(onClick = { addSub = true }) { Icon(Icons.Filled.Add, tr("新增細類")) }
             }
             if (item.main == MainCategory.SHOES && (item.sub in ECO_SOLE_SUBS || item.ecoSole)) {
                 Card(colors = CardDefaults.cardColors(containerColor = if (item.ecoSole) Warn.copy(alpha = 0.12f) else Color.White)) {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("👟 環保鞋底", fontWeight = FontWeight.Medium)
-                            Text("環保鞋底太久沒穿會水解脆化，超過 1 個月沒穿會跳出警告提醒你", color = TextSoft, fontSize = 12.sp)
+                            Text(tr("👟 環保鞋底"), fontWeight = FontWeight.Medium)
+                            Text(tr("環保鞋底太久沒穿會水解脆化，超過 1 個月沒穿會跳出警告提醒你"), color = TextSoft, fontSize = 12.sp)
                         }
                         Switch(item.ecoSole, { item = item.copy(ecoSole = it) })
                     }
                 }
             }
 
-            SectionTitle("基本資料")
-            OutlinedTextField(item.name, { item = item.copy(name = it.take(60)) }, label = { Text("名稱 *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(item.brand, { item = item.copy(brand = it.take(40)) }, label = { Text("品牌") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(item.size, { item = item.copy(size = it.take(30)) }, label = { Text("Size / 規格") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            SectionTitle(tr("基本資料"))
+            OutlinedTextField(item.name, { item = item.copy(name = it.take(60)) }, label = { Text(tr("名稱 *")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(item.brand, { item = item.copy(brand = it.take(40)) }, label = { Text(tr("品牌")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(item.size, { item = item.copy(size = it.take(30)) }, label = { Text(tr("Size / 規格")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
-            SectionTitle("日期")
-            DateField("購買日期", item.purchaseDate, { item = item.copy(purchaseDate = it) })
-            DateField("製造日期", item.mfgDate, { item = item.copy(mfgDate = it) })
+            SectionTitle(tr("日期"))
+            DateField(tr("購買日期"), item.purchaseDate, { item = item.copy(purchaseDate = it) })
+            DateField(tr("製造日期"), item.mfgDate, { item = item.copy(mfgDate = it) })
             if (hasBatches) {
                 // 分批管理時，有效期限 = 還有剩的批次中最早到期的，請到物品頁的「庫存批次」修改
-                OutlinedTextField(item.expiryDate?.fmt() ?: "未設定", {}, readOnly = true, enabled = false,
-                    label = { Text((if (item.main == MainCategory.ELECTRONICS) "保固到期日" else "有效期限") + "（依庫存批次）") },
-                    supportingText = { Text("此物品已分批記錄，請在物品頁的「庫存批次」修改各批的有效期限") },
+                OutlinedTextField(item.expiryDate?.fmt() ?: tr("未設定"), {}, readOnly = true, enabled = false,
+                    label = { Text((if (item.main == MainCategory.ELECTRONICS) tr("保固到期日") else tr("有效期限")) + tr("（依庫存批次）")) },
+                    supportingText = { Text(tr("此物品已分批記錄，請在物品頁的「庫存批次」修改各批的有效期限")) },
                     modifier = Modifier.fillMaxWidth())
             } else {
-                DateField(if (item.main == MainCategory.ELECTRONICS) "保固到期日" else "有效期限", item.expiryDate, { item = item.copy(expiryDate = it) })
+                DateField(if (item.main == MainCategory.ELECTRONICS) tr("保固到期日") else tr("有效期限"), item.expiryDate, { item = item.copy(expiryDate = it) })
             }
-            Text("到期前 1 個月、1 週、1 天會跳出通知", color = TextSoft, fontSize = 12.sp)
+            Text(tr("到期前 1 個月、1 週、1 天會跳出通知"), color = TextSoft, fontSize = 12.sp)
 
-            SectionTitle("數量與使用方式")
-            Dropdown("使用方式", UseType.entries, item.useType, { it.label }, { item = item.copy(useType = it) })
+            SectionTitle(tr("數量與使用方式"))
+            Dropdown(tr("使用方式"), UseType.entries, item.useType, { it.label }, { item = item.copy(useType = it) })
             Text(item.useType.hint, color = TextSoft, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(qty, { qty = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text("數量") }, singleLine = true,
+                OutlinedTextField(qty, { qty = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, label = { Text(tr("數量")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                OutlinedTextField(item.unit, { item = item.copy(unit = it.take(6)) }, label = { Text("單位") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(item.unit, { item = item.copy(unit = it.take(6)) }, label = { Text(tr("單位")) }, singleLine = true, modifier = Modifier.weight(1f))
             }
             if (item.useType == UseType.PORTION) {
                 OutlinedTextField(portions, { portions = it.filter { c -> c.isDigit() || c == '.' }.take(8) },
-                    label = { Text("每${item.unit.ifBlank { "份" }}可使用幾次 *（例：奶粉一罐 40 匙）") }, singleLine = true,
+                    label = { Text(tr("每{0}可使用幾次 *（例：奶粉一罐 40 匙）", item.unit.ifBlank { tr("份") })) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                 if (item.id != 0L && original?.useType == UseType.PORTION) {
                     OutlinedTextField(remaining, { remaining = it.filter { c -> c.isDigit() || c == '.' }.take(8) },
-                        label = { Text("目前剩餘次數") }, singleLine = true,
+                        label = { Text(tr("目前剩餘次數")) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                 }
             }
             if (item.useType != UseType.REUSABLE) {
                 OutlinedTextField(lowStock, { lowStock = it.filter { c -> c.isDigit() || c == '.' }.take(8) },
-                    label = { Text(if (item.useType == UseType.PORTION) "剩餘次數低於多少時提醒補貨（選填）" else "數量低於多少時提醒補貨（選填）") },
+                    label = { Text(if (item.useType == UseType.PORTION) tr("剩餘次數低於多少時提醒補貨（選填）") else tr("數量低於多少時提醒補貨（選填）")) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
             }
 
-            SectionTitle("其他")
-            OutlinedTextField(item.purchasePlace, { item = item.copy(purchasePlace = it.take(60)) }, label = { Text("購買地點") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(item.storage, { item = item.copy(storage = it.take(60)) }, label = { Text("存放位置（例：冰箱冷凍、衣櫃左）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            SectionTitle(tr("其他"))
+            OutlinedTextField(item.purchasePlace, { item = item.copy(purchasePlace = it.take(60)) }, label = { Text(tr("購買地點")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(item.storage, { item = item.copy(storage = it.take(60)) }, label = { Text(tr("存放位置（例：冰箱冷凍、衣櫃左）")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             val otherPlaces = places.filter { it.first != item.storage.trim() }
             if (otherPlaces.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -280,18 +282,18 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
             }
             val storageFile = remember(item.storagePhoto) { app.photos.file(item.storagePhoto) }
             if (storageFile != null) {
-                AsyncImage(storageFile, "存放位置照片", contentScale = ContentScale.Crop,
+                AsyncImage(storageFile, tr("存放位置照片"), contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)).clickable { viewPhoto = storageFile })
             } else {
-                Text("可拍下存放的櫃子 / 抽屜，之後找東西更方便", color = TextSoft, fontSize = 12.sp)
+                Text(tr("可拍下存放的櫃子 / 抽屜，之後找東西更方便"), color = TextSoft, fontSize = 12.sp)
             }
             PhotoButtons(item.storagePhoto != null, forStorage = true, onRemove = { item = item.copy(storagePhoto = null) })
-            OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text("價格") }, singleLine = true,
+            OutlinedTextField(price, { price = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text(tr("價格")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(item.note, { item = item.copy(note = it.take(500)) }, label = { Text("附註") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(item.note, { item = item.copy(note = it.take(500)) }, label = { Text(tr("附註")) }, minLines = 3, modifier = Modifier.fillMaxWidth())
 
             ErrorText(error)
-            LoadingButton("儲存", saving, "儲存中…", onClick = ::save)
+            LoadingButton(tr("儲存"), saving, tr("儲存中…"), onClick = ::save)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -301,19 +303,19 @@ fun ItemEditScreen(id: Long, presetMain: String, onBack: () -> Unit, onSaved: (L
         scope.launch {
             if (local.addCategory(item.main, name, slot)) {
                 subs = local.categories(item.main); item = item.copy(sub = name)
-            } else context.toast("此細類已存在")
+            } else context.toast(tr("此細類已存在"))
         }
         addSub = false
     }
 }
 
 fun defaultUnit(m: MainCategory) = when (m) {
-    MainCategory.FOOD -> "個"
-    MainCategory.CLOTHES -> "件"
-    MainCategory.SHOES -> "雙"
-    MainCategory.MEDICINE -> "盒"
-    MainCategory.ELECTRONICS -> "台"
-    MainCategory.WEARABLE -> "個"
+    MainCategory.FOOD -> tr("個")
+    MainCategory.CLOTHES -> tr("件")
+    MainCategory.SHOES -> tr("雙")
+    MainCategory.MEDICINE -> tr("盒")
+    MainCategory.ELECTRONICS -> tr("台")
+    MainCategory.WEARABLE -> tr("個")
 }
 
 @Composable
@@ -322,17 +324,17 @@ fun AddSubCategoryDialog(main: MainCategory, onDismiss: () -> Unit, onAdd: (Stri
     var slot by remember { mutableStateOf<OutfitSlot?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("新增「${main.label}」細類") },
+        title = { Text(tr("新增「{0}」細類", main.label)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(16) }, label = { Text("細類名稱") }, singleLine = true)
+                OutlinedTextField(name, { name = it.take(16) }, label = { Text(tr("細類名稱")) }, singleLine = true)
                 if (main == MainCategory.CLOTHES) {
                     val opts: List<OutfitSlot?> = listOf(null, OutfitSlot.HAT, OutfitSlot.OUTER, OutfitSlot.TOP, OutfitSlot.BOTTOM)
-                    Dropdown("在穿搭頁的位置", opts, slot, { it?.label ?: "不參與穿搭" }, { slot = it })
+                    Dropdown(tr("在穿搭頁的位置"), opts, slot, { it?.label ?: tr("不參與穿搭") }, { slot = it })
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onAdd(name.trim(), slot) }, enabled = name.isNotBlank()) { Text("新增") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        confirmButton = { TextButton(onClick = { onAdd(name.trim(), slot) }, enabled = name.isNotBlank()) { Text(tr("新增")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }

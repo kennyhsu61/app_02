@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,7 +56,7 @@ fun SocialScreen(nav: NavHostController, onUnreadChanged: (Int) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-            listOf("訊息", "好友", "群組", "共享物品").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
+            listOf(tr("訊息"), tr("好友"), tr("群組"), tr("共享物品")).forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
         }
         when (tab) {
             0 -> ConversationsTab(nav, onUnreadChanged)
@@ -77,7 +79,7 @@ fun <T> Remote(
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(key, tick) {
         error = null
-        try { data = load() } catch (e: Throwable) { error = friendlyError(e) ?: "載入失敗" }
+        try { data = load() } catch (e: Throwable) { error = friendlyError(e) ?: tr("載入失敗") }
     }
     val d = data
     when {
@@ -85,8 +87,8 @@ fun <T> Remote(
         error != null -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("📡", fontSize = 40.sp)
             Text(error!!, color = TextSoft)
-            Text("（社群功能需要網路；物品與行事曆離線也能使用）", color = TextSoft, fontSize = 12.sp)
-            TextButton(onClick = { tick++ }) { Text("重試") }
+            Text(tr("（社群功能需要網路；物品與行事曆離線也能使用）"), color = TextSoft, fontSize = 12.sp)
+            TextButton(onClick = { tick++ }) { Text(tr("重試")) }
         }
         else -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     }
@@ -115,13 +117,13 @@ private fun ConversationsTab(nav: NavHostController, onUnreadChanged: (Int) -> U
     when {
         l == null && error != null -> EmptyState("📡", error!!)
         l == null -> Loading()
-        l.isEmpty() -> EmptyState("💬", "還沒有對話。\n加好友或建立群組後就可以開始聊天")
+        l.isEmpty() -> EmptyState("💬", tr("還沒有對話。\n加好友或建立群組後就可以開始聊天"))
         else -> LazyColumn {
             items(l, key = { it.conv }) { c ->
                 ClickRow(
-                    text = c.title, sub = c.last?.let { m -> (if (c.kind == "group") m.sender.display + "：" else "") + m.content } ?: "（尚無訊息）",
+                    text = c.title, sub = c.last?.let { m -> (if (c.kind == "group") m.sender.display + "：" else "") + m.content } ?: tr("（尚無訊息）"),
                     onClick = { nav.navigate(Routes.chat(c.conv, c.title)) },
-                    leading = { Avatar(if (c.kind == "group") "群" else c.title, color = if (c.kind == "group") Warn else Brand) },
+                    leading = { Avatar(if (c.kind == "group") tr("群") else c.title, color = if (c.kind == "group") Warn else Brand) },
                     trailing = {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(isoToLocal(c.last?.createdAt), fontSize = 12.sp, color = TextSoft)
@@ -153,7 +155,7 @@ private fun FriendsTab(nav: NavHostController) {
             message = try {
                 val r = app.social.acceptInvite(content)
                 reload++
-                if (r.already) "你和 ${r.friend.display} 已經是好友了" else "已和 ${r.friend.display} 成為好友！"
+                if (r.already) tr("你和 {0} 已經是好友了", r.friend.display) else tr("已和 {0} 成為好友！", r.friend.display)
             } catch (e: Throwable) {
                 friendlyError(e)
             }
@@ -164,38 +166,38 @@ private fun FriendsTab(nav: NavHostController) {
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { showQr = true }, modifier = Modifier.weight(1f)) { Text("我的 QR Code") }
-                    OutlinedButton(onClick = { scanner() }, modifier = Modifier.weight(1f)) { Text("掃描加好友") }
+                    Button(onClick = { showQr = true }, modifier = Modifier.weight(1f)) { Text(tr("我的 QR Code")) }
+                    OutlinedButton(onClick = { scanner() }, modifier = Modifier.weight(1f)) { Text(tr("掃描加好友")) }
                 }
-                TextButton(onClick = { searchOpen = true }, modifier = Modifier.padding(horizontal = 4.dp)) { Text("🔍 用帳號搜尋好友") }
+                TextButton(onClick = { searchOpen = true }, modifier = Modifier.padding(horizontal = 4.dp)) { Text(tr("🔍 用帳號搜尋好友")) }
             }
             if (requests.isNotEmpty()) {
-                item { SectionTitle("好友邀請", Modifier.padding(horizontal = 16.dp)) }
+                item { SectionTitle(tr("好友邀請"), Modifier.padding(horizontal = 16.dp)) }
                 items(requests, key = { "r${it.id}" }) { r ->
                     ClickRow(
-                        text = r.user.display, sub = if (r.direction == "in") "想加你為好友" else "等待對方回覆", onClick = {},
+                        text = r.user.display, sub = if (r.direction == "in") tr("想加你為好友") else tr("等待對方回覆"), onClick = {},
                         leading = { Avatar(r.user.display) },
                         trailing = {
                             Row {
                                 if (r.direction == "in") {
-                                    TextButton(onClick = { scope.launch { runCatching { app.social.respondFriendRequest(r.id, "accept") }; refresh() } }) { Text("接受") }
-                                    TextButton(onClick = { scope.launch { runCatching { app.social.respondFriendRequest(r.id, "reject") }; refresh() } }) { Text("拒絕", color = TextSoft) }
+                                    TextButton(onClick = { scope.launch { runCatching { app.social.respondFriendRequest(r.id, "accept") }; refresh() } }) { Text(tr("接受")) }
+                                    TextButton(onClick = { scope.launch { runCatching { app.social.respondFriendRequest(r.id, "reject") }; refresh() } }) { Text(tr("拒絕"), color = TextSoft) }
                                 } else {
-                                    TextButton(onClick = { scope.launch { runCatching { app.social.respondFriendRequest(r.id, "cancel") }; refresh() } }) { Text("取消") }
+                                    TextButton(onClick = { scope.launch { runCatching { app.social.respondFriendRequest(r.id, "cancel") }; refresh() } }) { Text(tr("取消")) }
                                 }
                             }
                         }
                     )
                 }
             }
-            item { SectionTitle("好友（${friends.size}）", Modifier.padding(horizontal = 16.dp)) }
-            if (friends.isEmpty()) item { Text("還沒有好友。請對方出示 QR Code 讓你掃描，或讓對方掃描你的 QR Code。", color = TextSoft, modifier = Modifier.padding(16.dp)) }
+            item { SectionTitle(tr("好友（{0}）", friends.size), Modifier.padding(horizontal = 16.dp)) }
+            if (friends.isEmpty()) item { Text(tr("還沒有好友。請對方出示 QR Code 讓你掃描，或讓對方掃描你的 QR Code。"), color = TextSoft, modifier = Modifier.padding(16.dp)) }
             items(friends, key = { "f${it.id}" }) { f ->
                 ClickRow(
                     text = f.brief.display, sub = "@${f.account}",
                     onClick = { nav.navigate(Routes.chat(SocialRepository.directConv(app.auth.currentUserId, f.id), f.brief.display)) },
                     leading = { Avatar(f.brief.display) },
-                    trailing = { TextButton(onClick = { removeFriend = f }) { Text("刪除", color = TextSoft) } }
+                    trailing = { TextButton(onClick = { removeFriend = f }) { Text(tr("刪除"), color = TextSoft) } }
                 )
                 HorizontalDivider(Modifier.padding(start = 68.dp))
             }
@@ -205,14 +207,14 @@ private fun FriendsTab(nav: NavHostController) {
     if (showQr) MyQrDialog { showQr = false }
     if (searchOpen) SearchFriendDialog(onDismiss = { searchOpen = false }) { reload++ }
     removeFriend?.let { f ->
-        ConfirmDialog("刪除好友", "確定刪除好友「${f.brief.display}」？", "刪除", danger = true, onDismiss = { removeFriend = null }) {
+        ConfirmDialog(tr("刪除好友"), tr("確定刪除好友「{0}」？", f.brief.display), tr("刪除"), danger = true, onDismiss = { removeFriend = null }) {
             scope.launch {
                 try { app.social.deleteFriend(f.id); reload++ } catch (e: Throwable) { friendlyError(e)?.let(context::toast) }
             }
         }
     }
     message?.let { m ->
-        AlertDialog(onDismissRequest = { message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { message = null }) { Text("好") } })
+        AlertDialog(onDismissRequest = { message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { message = null }) { Text(tr("好")) } })
     }
 }
 
@@ -224,7 +226,7 @@ fun rememberLauncherForScan(onResult: (String) -> Unit): () -> Unit {
     }
     return {
         launcher.launch(
-            ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("掃描好友的 QR Code").setBeepEnabled(false).setOrientationLocked(true)
+            ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(tr("掃描好友的 QR Code")).setBeepEnabled(false).setOrientationLocked(true)
         )
     }
 }
@@ -255,7 +257,7 @@ private fun MyQrDialog(onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("我的好友 QR Code") },
+        title = { Text(tr("我的好友 QR Code")) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 val inv = invite
@@ -267,14 +269,14 @@ private fun MyQrDialog(onDismiss: () -> Unit) {
                         Image(bmp, "QR Code", Modifier.size(240.dp))
                         Spacer(Modifier.height(8.dp))
                         Text(app.tokens.displayName, fontWeight = FontWeight.Bold)
-                        Text(if (left > 0) "請對方用「掃描加好友」掃描（${left / 60}:${"%02d".format(left % 60)} 後失效）" else "已失效",
+                        Text(if (left > 0) tr("請對方用「掃描加好友」掃描（{0}:{1} 後失效）", left / 60, "%02d".format(left % 60)) else tr("已失效"),
                             color = TextSoft, fontSize = 13.sp)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("關閉") } },
-        dismissButton = { TextButton(onClick = { invite = null; refresh++ }) { Text("重新產生") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("關閉")) } },
+        dismissButton = { TextButton(onClick = { invite = null; refresh++ }) { Text(tr("重新產生")) } }
     )
 }
 
@@ -288,17 +290,17 @@ private fun SearchFriendDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("用帳號加好友") },
+        title = { Text(tr("用帳號加好友")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(account, { account = it.take(20); result = null; msg = null }, label = { Text("輸入對方完整帳號") }, singleLine = true,
+                OutlinedTextField(account, { account = it.take(20); result = null; msg = null }, label = { Text(tr("輸入對方完整帳號")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Search))
                 TextButton(onClick = {
                     busy = true
                     scope.launch {
                         try { result = app.social.searchUser(account) } catch (e: Throwable) { msg = friendlyError(e) } finally { busy = false }
                     }
-                }, enabled = account.length >= 4 && !busy) { Text("搜尋") }
+                }, enabled = account.length >= 4 && !busy) { Text(tr("搜尋")) }
                 result?.let { r ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Avatar(r.user.display)
@@ -308,24 +310,24 @@ private fun SearchFriendDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
                             Text("@${r.user.account}", color = TextSoft, fontSize = 13.sp)
                         }
                         when {
-                            r.isSelf -> Text("這是你", color = TextSoft)
-                            r.isFriend -> Text("已是好友", color = TextSoft)
+                            r.isSelf -> Text(tr("這是你"), color = TextSoft)
+                            r.isFriend -> Text(tr("已是好友"), color = TextSoft)
                             else -> TextButton(onClick = {
                                 scope.launch {
                                     msg = try {
-                                        if (app.social.sendFriendRequest(r.user.id) == "friends") "已成為好友！" else "已送出邀請，等待對方接受"
+                                        if (app.social.sendFriendRequest(r.user.id) == "friends") tr("已成為好友！") else tr("已送出邀請，等待對方接受")
                                     } catch (e: Throwable) { friendlyError(e) }
                                     result = null
                                     onChanged()
                                 }
-                            }) { Text("加好友") }
+                            }) { Text(tr("加好友")) }
                         }
                     }
                 }
                 msg?.let { Text(it, color = TextSoft) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("關閉") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("關閉")) } }
     )
 }
 
@@ -338,12 +340,12 @@ private fun GroupsTab(nav: NavHostController) {
     var create by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Remote(reload, load = { app.social.groups() }) { groups, _ ->
-            if (groups.isEmpty()) EmptyState("👨‍👩‍👧", "還沒有群組。\n建立「家庭」、「親友」、「朋友」等群組，就能共享物品與聊天") {
-                Button(onClick = { create = true }) { Text("建立群組") }
+            if (groups.isEmpty()) EmptyState("👨‍👩‍👧", tr("還沒有群組。\n建立「家庭」、「親友」、「朋友」等群組，就能共享物品與聊天")) {
+                Button(onClick = { create = true }) { Text(tr("建立群組")) }
             } else LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
                 items(groups, key = { it.id }) { g ->
                     ClickRow(
-                        text = g.name, sub = "${GroupKind.label(g.kind)} · ${g.memberCount} 人" + if (g.isOwner) " · 我建立的" else "",
+                        text = g.name, sub = tr("{0} · {1} 人", GroupKind.label(g.kind), g.memberCount) + if (g.isOwner) tr(" · 我建立的") else "",
                         onClick = { nav.navigate(Routes.group(g.id)) },
                         leading = { Avatar(g.name, color = Warn) }
                     )
@@ -352,7 +354,7 @@ private fun GroupsTab(nav: NavHostController) {
             }
         }
         FloatingActionButton(onClick = { create = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-            Icon(Icons.Filled.Add, "建立群組")
+            Icon(Icons.Filled.Add, tr("建立群組"))
         }
     }
     if (create) GroupFormDialog(null, onDismiss = { create = false }) { g -> create = false; reload++; nav.navigate(Routes.group(g.id)) }
@@ -372,16 +374,16 @@ private fun GroupFormDialog(group: Group?, onDismiss: () -> Unit, onDone: (Group
     LaunchedEffect(Unit) { if (group == null) friends = runCatching { app.social.friends() }.getOrDefault(emptyList()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (group == null) "建立群組" else "修改群組") },
+        title = { Text(if (group == null) tr("建立群組") else tr("修改群組")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(20) }, label = { Text("群組名稱") }, singleLine = true)
+                OutlinedTextField(name, { name = it.take(20) }, label = { Text(tr("群組名稱")) }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GroupKind.all.forEach { (k, label) -> FilterChip(kind == k, { kind = k }, label = { Text(label) }) }
                 }
                 if (group == null) {
-                    Text("加入成員（好友）", color = TextSoft, fontSize = 13.sp)
-                    if (friends.isEmpty()) Text("（目前沒有好友，可之後再加入）", color = TextSoft, fontSize = 13.sp)
+                    Text(tr("加入成員（好友）"), color = TextSoft, fontSize = 13.sp)
+                    if (friends.isEmpty()) Text(tr("（目前沒有好友，可之後再加入）"), color = TextSoft, fontSize = 13.sp)
                     LazyColumn(Modifier.heightIn(max = 220.dp)) {
                         items(friends, key = { it.id }) { f ->
                             Row(Modifier.fillMaxWidth().clickable { if (f.id in chosen) chosen.remove(f.id) else chosen.add(f.id) },
@@ -407,9 +409,9 @@ private fun GroupFormDialog(group: Group?, onDismiss: () -> Unit, onDone: (Group
                         busy = false
                     }
                 }
-            }) { Text(if (group == null) "建立" else "儲存") }
+            }) { Text(if (group == null) tr("建立") else tr("儲存")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 
@@ -426,7 +428,7 @@ fun GroupDetailScreen(id: Long, onBack: () -> Unit, onChat: (String, String) -> 
     val me = app.auth.currentUserId
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("群組") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") } })
+        TopAppBar(title = { Text(tr("群組")) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } })
     }) { pad ->
         Box(Modifier.padding(pad)) {
             Remote(reload, load = { app.social.group(id) }) { g, _ ->
@@ -437,42 +439,42 @@ fun GroupDetailScreen(id: Long, onBack: () -> Unit, onChat: (String, String) -> 
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(g.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                Text("${GroupKind.label(g.kind)} · ${g.memberCount} 人", color = TextSoft)
+                                Text(tr("{0} · {1} 人", GroupKind.label(g.kind), g.memberCount), color = TextSoft)
                             }
-                            if (g.isOwner) TextButton(onClick = { edit = g }) { Text("修改") }
+                            if (g.isOwner) TextButton(onClick = { edit = g }) { Text(tr("修改")) }
                         }
                         Spacer(Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onChat("g:${g.id}", g.name) }, modifier = Modifier.weight(1f)) { Text("💬 群組聊天") }
-                            OutlinedButton(onClick = { onShared(g.id, g.name) }, modifier = Modifier.weight(1f)) { Text("📦 共享物品") }
+                            Button(onClick = { onChat("g:${g.id}", g.name) }, modifier = Modifier.weight(1f)) { Text(tr("💬 群組聊天")) }
+                            OutlinedButton(onClick = { onShared(g.id, g.name) }, modifier = Modifier.weight(1f)) { Text(tr("📦 共享物品")) }
                         }
-                        SectionTitle("成員", action = { if (g.isOwner) TextButton(onClick = { addMembers = g }) { Text("＋ 加入成員") } })
+                        SectionTitle(tr("成員"), action = { if (g.isOwner) TextButton(onClick = { addMembers = g }) { Text(tr("＋ 加入成員")) } })
                     }
                     items(g.members.orEmpty(), key = { it.id }) { m ->
                         ClickRow(
-                            text = m.display + if (m.id == me) "（我）" else "", sub = if (m.id == g.ownerId) "建立者" else "@${m.account}", onClick = {},
+                            text = m.display + if (m.id == me) tr("（我）") else "", sub = if (m.id == g.ownerId) tr("建立者") else "@${m.account}", onClick = {},
                             leading = { Avatar(m.display) },
                             trailing = {
                                 if (g.isOwner && m.id != g.ownerId) TextButton(onClick = {
-                                    confirm = "確定把「${m.display}」移出群組？" to {
+                                    confirm = tr("確定把「{0}」移出群組？", m.display) to {
                                         scope.launch { runCatching { app.social.removeMember(g.id, m.id) }.onFailure { e -> friendlyError(e)?.let(context::toast) }; reload++ }
                                     }
-                                }) { Text("移除", color = TextSoft) }
+                                }) { Text(tr("移除"), color = TextSoft) }
                             }
                         )
                     }
                     item {
                         Spacer(Modifier.height(24.dp))
                         if (g.isOwner) TextButton(onClick = {
-                            confirm = "解散後群組訊息與共享關聯都會刪除（物品本身不受影響）。確定解散「${g.name}」？" to {
+                            confirm = tr("解散後群組訊息與共享關聯都會刪除（物品本身不受影響）。確定解散「{0}」？", g.name) to {
                                 scope.launch { runCatching { app.social.deleteGroup(g.id) }.onSuccess { onBack() }.onFailure { e -> friendlyError(e)?.let(context::toast) } }
                             }
-                        }) { Text("解散群組", color = Danger) }
+                        }) { Text(tr("解散群組"), color = Danger) }
                         else TextButton(onClick = {
-                            confirm = "退出後，你共享到此群組的物品也會停止共享到這個群組。確定退出？" to {
+                            confirm = tr("退出後，你共享到此群組的物品也會停止共享到這個群組。確定退出？") to {
                                 scope.launch { runCatching { app.social.removeMember(g.id, me) }.onSuccess { onBack() }.onFailure { e -> friendlyError(e)?.let(context::toast) } }
                             }
-                        }) { Text("退出群組", color = Danger) }
+                        }) { Text(tr("退出群組"), color = Danger) }
                     }
                 }
             }
@@ -480,7 +482,7 @@ fun GroupDetailScreen(id: Long, onBack: () -> Unit, onChat: (String, String) -> 
     }
     edit?.let { g -> GroupFormDialog(g, onDismiss = { edit = null }) { edit = null; reload++ } }
     addMembers?.let { g -> AddMembersDialog(g, onDismiss = { addMembers = null }) { addMembers = null; reload++ } }
-    confirm?.let { (text, action) -> ConfirmDialog("確認", text, onDismiss = { confirm = null }, onConfirm = action) }
+    confirm?.let { (text, action) -> ConfirmDialog(tr("確認"), text, onDismiss = { confirm = null }, onConfirm = action) }
 }
 
 @Composable
@@ -496,14 +498,14 @@ private fun AddMembersDialog(group: Group, onDismiss: () -> Unit, onDone: () -> 
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("加入成員") },
+        title = { Text(tr("加入成員")) },
         text = {
             Column {
                 val f = friends
                 when {
                     error != null -> ErrorText(error)
                     f == null -> CircularProgressIndicator()
-                    f.isEmpty() -> Text("所有好友都已在群組中，或你還沒有好友")
+                    f.isEmpty() -> Text(tr("所有好友都已在群組中，或你還沒有好友"))
                     else -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
                         items(f, key = { it.id }) { fr ->
                             Row(Modifier.fillMaxWidth().clickable { if (fr.id in chosen) chosen.remove(fr.id) else chosen.add(fr.id) },
@@ -521,9 +523,9 @@ private fun AddMembersDialog(group: Group, onDismiss: () -> Unit, onDone: () -> 
                 scope.launch {
                     try { app.social.addMembers(group.id, chosen.toList()); onDone() } catch (e: Throwable) { error = friendlyError(e) }
                 }
-            }) { Text("加入") }
+            }) { Text(tr("加入")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 
@@ -533,8 +535,8 @@ private fun AddMembersDialog(group: Group, onDismiss: () -> Unit, onDone: () -> 
 @Composable
 fun SharedItemsScreen(groupId: Long, title: String, onBack: () -> Unit) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text(if (title.isBlank()) "共享物品" else "$title 的共享物品") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") } })
+        TopAppBar(title = { Text(if (title.isBlank()) tr("共享物品") else tr("{0} 的共享物品", title)) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } })
     }) { pad -> SharedItemsList(groupId, Modifier.padding(pad).fillMaxSize()) }
 }
 
@@ -555,19 +557,19 @@ fun SharedItemsList(groupId: Long, modifier: Modifier) {
     Column(modifier) {
         if (groupId == 0L && groups.isNotEmpty()) {
             LazyRow(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                item { FilterChip(groupFilter == 0L, { groupFilter = 0L }, label = { Text("👥 全部群組") }) }
+                item { FilterChip(groupFilter == 0L, { groupFilter = 0L }, label = { Text(tr("👥 全部群組")) }) }
                 items(groups, key = { it.id }) { g -> FilterChip(groupFilter == g.id, { groupFilter = g.id }, label = { Text(g.name) }) }
             }
         }
         LazyRow(contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            item { FilterChip(category == null, { category = null }, label = { Text("全部類別") }) }
+            item { FilterChip(category == null, { category = null }, label = { Text(tr("全部類別")) }) }
             items(MainCategory.entries) { m -> FilterChip(category == m.name, { category = m.name }, label = { Text("${m.emoji} ${m.label}") }) }
         }
         Remote(groupId to refresh, load = { app.social.shares(groupId.takeIf { it > 0 }) }) { all, _ ->
             val list = all.filter {
                 (category == null || it.category == category) && (groupFilter == 0L || groupFilter in it.groupIds)
             }
-            if (list.isEmpty()) EmptyState("📦", "目前沒有共享物品。\n在物品頁面點「共享到群組」，群組成員就能看到")
+            if (list.isEmpty()) EmptyState("📦", tr("目前沒有共享物品。\n在物品頁面點「共享到群組」，群組成員就能看到"))
             else LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
                 items(list, key = { it.id }) { s -> SharedRow(s) { open = s } }
             }
@@ -589,10 +591,10 @@ private fun SharedRow(s: SharedItem, onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(s.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(main.label, s.subCategory.ifBlank { null }, s.str("stock")).joinToString(" · "), fontSize = 13.sp, color = TextSoft, maxLines = 1)
+                Text(listOfNotNull(main.label, s.subCategory.ifBlank { null }?.let { tr(it) }, s.str("stock")?.let { tr(it) }).joinToString(" · "), fontSize = 13.sp, color = TextSoft, maxLines = 1)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip(if (s.isMine) "我的" else s.owner.display, if (s.isMine) Brand else Warn)
-                    s.str("expiry_date")?.let { Chip("到期 $it", TextSoft) }
+                    Chip(if (s.isMine) tr("我的") else s.owner.display, if (s.isMine) Brand else Warn)
+                    s.str("expiry_date")?.let { Chip(tr("到期 {0}", it), TextSoft) }
                 }
             }
         }
@@ -626,15 +628,15 @@ private fun SharedItemDialog(s: SharedItem, onChanged: () -> Unit, onDismiss: ()
                 if (s.hasPhoto) AsyncImage(app.social.sharePhotoUrl(s.id), s.name, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)))
                 Spacer(Modifier.height(8.dp))
-                InfoRow("擁有者", s.owner.display)
-                InfoRow("類別", MainCategory.of(s.category).label + if (s.subCategory.isNotBlank()) " / ${s.subCategory}" else "")
-                InfoRow("品牌", str("brand"))
+                InfoRow(tr("擁有者"), s.owner.display)
+                InfoRow(tr("類別"), MainCategory.of(s.category).label + if (s.subCategory.isNotBlank()) " / ${tr(s.subCategory)}" else "")
+                InfoRow(tr("品牌"), str("brand"))
                 InfoRow("Size", str("size"))
-                InfoRow("剩餘", str("stock"))
-                InfoRow("狀態", str("status"))
-                InfoRow("購買日期", str("purchase_date"))
-                InfoRow("製造日期", str("mfg_date"))
-                InfoRow("有效期限", str("expiry_date"))
+                InfoRow(tr("剩餘"), str("stock")?.let { tr(it) })
+                InfoRow(tr("狀態"), str("status"))
+                InfoRow(tr("購買日期"), str("purchase_date"))
+                InfoRow(tr("製造日期"), str("mfg_date"))
+                InfoRow(tr("有效期限"), str("expiry_date"))
                 // 分批的有效期限
                 val batches = runCatching { payload?.getAsJsonArray("batches") }.getOrNull()?.mapNotNull { e ->
                     runCatching { e.asJsonObject }.getOrNull()?.let { o ->
@@ -644,47 +646,47 @@ private fun SharedItemDialog(s: SharedItem, onChanged: () -> Unit, onDismiss: ()
                     }
                 }.orEmpty().filter { it.first > 0.0001 }
                 if (batches.size > 1 || batches.any { it.second != null }) {
-                    InfoRow("庫存批次", batches.joinToString("\n") { (left, exp) ->
-                        "${com.lifeadmin.app.local.Item.fmt(left)} $unit · " + (exp?.let { "$it 到期" } ?: "無期限")
+                    InfoRow(tr("庫存批次"), batches.joinToString("\n") { (left, exp) ->
+                        "${com.lifeadmin.app.local.Item.fmt(left)} $unit · " + (exp?.let { tr("{0} 到期", it) } ?: tr("無期限"))
                     })
                 }
-                InfoRow("購買地點", str("purchase_place"))
-                InfoRow("存放位置", str("storage"))
-                InfoRow("附註", str("note"))
-                InfoRow("更新時間", isoToLocal(s.updatedAt))
+                InfoRow(tr("購買地點"), str("purchase_place"))
+                InfoRow(tr("存放位置"), str("storage"))
+                InfoRow(tr("附註"), str("note"))
+                InfoRow(tr("更新時間"), isoToLocal(s.updatedAt))
 
                 Spacer(Modifier.height(8.dp))
                 if (s.isMine) {
-                    Text("這是你的物品，請到「物品」頁使用或補貨，成員也會看到紀錄。", color = TextSoft, fontSize = 12.sp)
+                    Text(tr("這是你的物品，請到「物品」頁使用或補貨，成員也會看到紀錄。"), color = TextSoft, fontSize = 12.sp)
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { action = "use" }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("➖ 使用") }
-                        OutlinedButton(onClick = { action = "restock" }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("➕ 補充") }
+                        Button(onClick = { action = "use" }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(tr("➖ 使用")) }
+                        OutlinedButton(onClick = { action = "restock" }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(tr("➕ 補充")) }
                     }
-                    Text("會記錄是你做的，並同步到 ${s.owner.display} 的手機", color = TextSoft, fontSize = 12.sp)
+                    Text(tr("會記錄是你做的，並同步到 {0} 的手機", s.owner.display), color = TextSoft, fontSize = 12.sp)
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Text("增減紀錄", fontWeight = FontWeight.Bold)
+                Text(tr("增減紀錄"), fontWeight = FontWeight.Bold)
                 val l = logs
                 when {
                     logError != null -> Text(logError!!, color = Danger, fontSize = 12.sp)
                     l == null -> CircularProgressIndicator(Modifier.size(20.dp))
-                    l.isEmpty() -> Text("還沒有紀錄", color = TextSoft, fontSize = 13.sp)
+                    l.isEmpty() -> Text(tr("還沒有紀錄"), color = TextSoft, fontSize = 13.sp)
                     else -> l.take(50).forEach { g ->
                         Column(Modifier.padding(vertical = 3.dp)) {
                             Text("👤 ${g.user.display}  ${g.actionLabel} " +
                                 (if (g.action == "use") "×${com.lifeadmin.app.local.Item.fmt(g.amount)}" else "+${com.lifeadmin.app.local.Item.fmt(g.amount)} $unit"),
                                 fontSize = 13.sp)
-                            Text(listOfNotNull(isoToLocal(g.createdAt), g.expiryDate?.let { "有效期限 $it" }, g.note.ifBlank { null },
-                                if (!g.applied && g.user.id != s.owner.id) "（擁有者手機尚未同步）" else null).joinToString(" · "),
+                            Text(listOfNotNull(isoToLocal(g.createdAt), g.expiryDate?.let { tr("有效期限 {0}", it) }, g.note.ifBlank { null },
+                                if (!g.applied && g.user.id != s.owner.id) tr("（擁有者手機尚未同步）") else null).joinToString(" · "),
                                 color = TextSoft, fontSize = 12.sp)
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("關閉") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("關閉")) } }
     )
 
     action?.let { act ->
@@ -697,7 +699,7 @@ private fun SharedItemDialog(s: SharedItem, onChanged: () -> Unit, onDismiss: ()
                     payload = r.payload ?: payload
                     tick++
                     onChanged()
-                    context.toast(if (act == "use") "已記錄使用" else "已記錄補充")
+                    context.toast(if (act == "use") tr("已記錄使用") else tr("已記錄補充"))
                 } catch (e: Throwable) {
                     friendlyError(e)?.let(context::toast)
                 } finally {
@@ -719,20 +721,20 @@ private fun MemberAdjustDialog(
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (action == "use") "使用" else "補充") },
+        title = { Text(if (action == "use") tr("使用") else tr("補充")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' }.take(8) },
-                    label = { Text(if (action == "use") (if (isPortion) "使用幾次" else "使用多少$unit") else "補充多少$unit") },
+                    label = { Text(if (action == "use") (if (isPortion) tr("使用幾次") else tr("使用多少{0}", unit)) else tr("補充多少{0}", unit)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                if (action == "restock") DateField("這批的有效期限", expiry, { expiry = it })
-                OutlinedTextField(note, { note = it.take(100) }, label = { Text("備註（選填）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (action == "restock") DateField(tr("這批的有效期限"), expiry, { expiry = it })
+                OutlinedTextField(note, { note = it.take(100) }, label = { Text(tr("備註（選填）")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
-            TextButton(onClick = { amount.toDoubleOrNull()?.takeIf { it > 0 }?.let { onOk(it, expiry, note) } }) { Text("確定") }
+            TextButton(onClick = { amount.toDoubleOrNull()?.takeIf { it > 0 }?.let { onOk(it, expiry, note) } }) { Text(tr("確定")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 
@@ -782,11 +784,11 @@ fun ChatScreen(conv: String, title: String, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") } })
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } })
         },
         bottomBar = {
             Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().imePadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(text, { text = it.take(1000) }, placeholder = { Text("輸入訊息") }, maxLines = 4, modifier = Modifier.weight(1f))
+                OutlinedTextField(text, { text = it.take(1000) }, placeholder = { Text(tr("輸入訊息")) }, maxLines = 4, modifier = Modifier.weight(1f))
                 IconButton(enabled = text.isNotBlank() && !sending, onClick = {
                     val t = text.trim()
                     sending = true
@@ -802,7 +804,7 @@ fun ChatScreen(conv: String, title: String, onBack: () -> Unit) {
                             sending = false
                         }
                     }
-                }) { Icon(Icons.AutoMirrored.Filled.Send, "傳送", tint = Brand) }
+                }) { Icon(Icons.AutoMirrored.Filled.Send, tr("傳送"), tint = Brand) }
             }
         }
     ) { pad ->
@@ -815,7 +817,7 @@ fun ChatScreen(conv: String, title: String, onBack: () -> Unit) {
                             merge(older)
                         }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("載入更早的訊息") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(tr("載入更早的訊息")) }
                 error?.let { Text(it, color = Danger, fontSize = 12.sp) }
             }
             items(messages, key = { it.id }) { m ->

@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import android.content.Context
 import android.content.ContextWrapper
 import android.widget.Toast
@@ -53,19 +55,19 @@ fun Context.toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).s
 fun friendlyError(e: Throwable): String? = when (e) {
     is BiometricException -> when {
         BiometricKeys.isUserCancel(e) -> null
-        e.errorCode == BiometricPrompt.ERROR_LOCKOUT -> "指紋錯誤次數過多，手機已暫時鎖定指紋辨識，請約 30 秒後再試"
-        e.errorCode == BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> "指紋錯誤次數過多，請先用手機螢幕密碼解鎖一次即可恢復"
-        e.errorCode == BiometricPrompt.ERROR_NO_BIOMETRICS -> "手機尚未登錄指紋，請先到手機設定新增指紋"
-        e.errorCode == BiometricKeys.ERROR_TOO_MANY_FAILS -> "指紋驗證失敗太多次，請確認使用的是已登錄在手機的指紋"
-        else -> e.message
+        e.errorCode == BiometricPrompt.ERROR_LOCKOUT -> tr("指紋錯誤次數過多，手機已暫時鎖定指紋辨識，請約 30 秒後再試")
+        e.errorCode == BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> tr("指紋錯誤次數過多，請先用手機螢幕密碼解鎖一次即可恢復")
+        e.errorCode == BiometricPrompt.ERROR_NO_BIOMETRICS -> tr("手機尚未登錄指紋，請先到手機設定新增指紋")
+        e.errorCode == BiometricKeys.ERROR_TOO_MANY_FAILS -> tr("指紋驗證失敗太多次，請確認使用的是已登錄在手機的指紋")
+        else -> e.message?.let { tr(it) }
     }
     is ApiException -> when {
         (e.code == ErrorCode.ACCOUNT_LOCKED || e.code == ErrorCode.RATE_LIMITED || e.code == ErrorCode.CREDENTIAL_LOCKED) && e.retryAfter > 0 ->
-            "${e.message}（約 ${(e.retryAfter + 59) / 60} 分鐘後再試）"
-        else -> e.message
+            tr("{0}（約 {1} 分鐘後再試）", e.message?.let { tr(it) }, (e.retryAfter + 59) / 60)
+        else -> e.message?.let { tr(it) }
     }
     is kotlinx.coroutines.CancellationException -> null
-    else -> "發生錯誤：${e.message ?: e.javaClass.simpleName}"
+    else -> tr("發生錯誤：{0}", e.message ?: e.javaClass.simpleName)
 }
 
 @Composable
@@ -74,7 +76,7 @@ fun ErrorText(msg: String?) {
 }
 
 @Composable
-fun LoadingButton(text: String, loading: Boolean, loadingText: String = "處理中…", enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun LoadingButton(text: String, loading: Boolean, loadingText: String = tr("處理中…"), enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick, enabled = enabled && !loading, shape = RoundedCornerShape(12.dp),
         modifier = modifier.fillMaxWidth().height(52.dp)
@@ -143,11 +145,11 @@ fun Chip(text: String, color: Color, modifier: Modifier = Modifier) {
 fun ExpiryChip(item: Item) {
     val d = item.daysToExpiry() ?: return
     when {
-        d < 0 -> Chip("已過期 ${-d} 天", Danger)
-        d == 0L -> Chip("今天到期", Danger)
-        d <= 7 -> Chip("$d 天後到期", Danger)
-        d <= 30 -> Chip("$d 天後到期", Warn)
-        else -> Chip("到期 ${item.expiryDate}", TextSoft)
+        d < 0 -> Chip(tr("已過期 {0} 天", -d), Danger)
+        d == 0L -> Chip(tr("今天到期"), Danger)
+        d <= 7 -> Chip(tr("{0} 天後到期", d), Danger)
+        d <= 30 -> Chip(tr("{0} 天後到期", d), Warn)
+        else -> Chip(tr("到期 {0}", item.expiryDate), TextSoft)
     }
 }
 
@@ -174,7 +176,7 @@ fun DateField(label: String, value: LocalDate?, onChange: (LocalDate?) -> Unit, 
     OutlinedTextField(
         value = value?.fmt() ?: "", onValueChange = {}, readOnly = true, label = { Text(label) },
         trailingIcon = {
-            if (value != null) TextButton(onClick = { onChange(null) }) { Text("清除") }
+            if (value != null) TextButton(onClick = { onChange(null) }) { Text(tr("清除")) }
         },
         modifier = modifier.fillMaxWidth(),
         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -194,15 +196,15 @@ fun DateField(label: String, value: LocalDate?, onChange: (LocalDate?) -> Unit, 
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                     open = false
-                }) { Text("確定") }
+                }) { Text(tr("確定")) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("取消") } }
+            dismissButton = { TextButton(onClick = { open = false }) { Text(tr("取消")) } }
         ) { DatePicker(state) }
     }
 }
 
 @Composable
-fun ConfirmDialog(title: String, text: String, confirm: String = "確定", danger: Boolean = false, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDialog(title: String, text: String, confirm: String = tr("確定"), danger: Boolean = false, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -212,7 +214,7 @@ fun ConfirmDialog(title: String, text: String, confirm: String = "確定", dange
                 Text(confirm, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 }
 

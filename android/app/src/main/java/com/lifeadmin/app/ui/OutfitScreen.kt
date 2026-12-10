@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,8 +58,8 @@ fun OutfitScreen(nav: NavHostController) {
     }
     val data = bySlot ?: run { Loading(); return }
     if (data.values.all { it.isEmpty() }) {
-        EmptyState("👗", "還沒有衣服或鞋子。\n新增「衣服」（細類選帽子、上衣、外套、褲子、裙子）或「鞋子」後，就能在這裡搭配。") {
-            Button(onClick = { nav.navigate(Routes.itemEdit(0, MainCategory.CLOTHES.name)) }) { Text("新增衣服") }
+        EmptyState("👗", tr("還沒有衣服或鞋子。\n新增「衣服」（細類選帽子、上衣、外套、褲子、裙子）或「鞋子」後，就能在這裡搭配。")) {
+            Button(onClick = { nav.navigate(Routes.itemEdit(0, MainCategory.CLOTHES.name)) }) { Text(tr("新增衣服")) }
         }
         return
     }
@@ -75,12 +77,12 @@ fun OutfitScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (data[OutfitSlot.HAT].orEmpty().isNotEmpty()) FilterChip(withHat, { withHat = !withHat }, label = { Text("🧢 帽子") })
-            if (data[OutfitSlot.OUTER].orEmpty().isNotEmpty()) FilterChip(withOuter, { withOuter = !withOuter }, label = { Text("🧥 加外套") })
+            if (data[OutfitSlot.HAT].orEmpty().isNotEmpty()) FilterChip(withHat, { withHat = !withHat }, label = { Text(tr("🧢 帽子")) })
+            if (data[OutfitSlot.OUTER].orEmpty().isNotEmpty()) FilterChip(withOuter, { withOuter = !withOuter }, label = { Text(tr("🧥 加外套")) })
             Spacer(Modifier.weight(1f))
             TextButton(onClick = {
                 scope.launch { visible.forEach { s -> pagers.getValue(s).let { p -> if (p.pageCount > 1) p.animateScrollToPage((0 until p.pageCount).random()) } } }
-            }) { Text("🎲 隨機") }
+            }) { Text(tr("🎲 隨機")) }
         }
 
         visible.forEach { slot ->
@@ -95,13 +97,13 @@ fun OutfitScreen(nav: NavHostController) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 val ids = visible.mapNotNull { current(it)?.id }
-                scope.launch { local.wear(ids); context.toast("已記錄今天穿的 ${ids.size} 件") }
-            }, modifier = Modifier.weight(1f)) { Text("今天穿這套") }
-            OutlinedButton(onClick = { saveDialog = true }, modifier = Modifier.weight(1f)) { Text("儲存搭配") }
+                scope.launch { local.wear(ids); context.toast(tr("已記錄今天穿的 {0} 件", ids.size)) }
+            }, modifier = Modifier.weight(1f)) { Text(tr("今天穿這套")) }
+            OutlinedButton(onClick = { saveDialog = true }, modifier = Modifier.weight(1f)) { Text(tr("儲存搭配")) }
         }
 
         if (outfits.isNotEmpty()) {
-            SectionTitle("我的搭配")
+            SectionTitle(tr("我的搭配"))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(outfits, key = { it.id }) { o ->
                     InputChip(
@@ -128,15 +130,15 @@ fun OutfitScreen(nav: NavHostController) {
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { saveDialog = false },
-            title = { Text("儲存搭配") },
-            text = { OutlinedTextField(name, { name = it.take(20) }, label = { Text("名稱（例：上班日、週末出遊）") }, singleLine = true) },
+            title = { Text(tr("儲存搭配")) },
+            text = { OutlinedTextField(name, { name = it.take(20) }, label = { Text(tr("名稱（例：上班日、週末出遊）")) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     saveDialog = false
                     scope.launch {
                         local.saveOutfit(
                             Outfit(
-                                name = name.ifBlank { "搭配 ${outfits.size + 1}" },
+                                name = name.ifBlank { tr("搭配 {0}", outfits.size + 1) },
                                 hat = if (OutfitSlot.HAT in visible) current(OutfitSlot.HAT)?.id else null,
                                 outer = if (OutfitSlot.OUTER in visible) current(OutfitSlot.OUTER)?.id else null,
                                 top = current(OutfitSlot.TOP)?.id,
@@ -144,15 +146,15 @@ fun OutfitScreen(nav: NavHostController) {
                                 shoes = current(OutfitSlot.SHOES)?.id
                             )
                         )
-                        context.toast("已儲存")
+                        context.toast(tr("已儲存"))
                     }
-                }) { Text("儲存") }
+                }) { Text(tr("儲存")) }
             },
-            dismissButton = { TextButton(onClick = { saveDialog = false }) { Text("取消") } }
+            dismissButton = { TextButton(onClick = { saveDialog = false }) { Text(tr("取消")) } }
         )
     }
     deleteOutfit?.let { o ->
-        ConfirmDialog("刪除搭配", "確定刪除「${o.name}」？（不會刪除衣物）", "刪除", danger = true, onDismiss = { deleteOutfit = null }) {
+        ConfirmDialog(tr("刪除搭配"), tr("確定刪除「{0}」？（不會刪除衣物）", o.name), tr("刪除"), danger = true, onDismiss = { deleteOutfit = null }) {
             scope.launch { local.deleteOutfit(o.id) }
         }
     }
@@ -164,7 +166,7 @@ private fun SlotRow(slot: OutfitSlot, items: List<Item>, pager: PagerState, heig
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(slot.label, fontWeight = FontWeight.Bold, color = TextSoft, fontSize = 13.sp)
             Spacer(Modifier.weight(1f))
-            Text("${pager.currentPage + 1} / ${items.size}  ‹ 左右滑動 ›", color = TextSoft, fontSize = 12.sp)
+            Text(tr("{0} / {1}  ‹ 左右滑動 ›", pager.currentPage + 1, items.size), color = TextSoft, fontSize = 12.sp)
         }
         HorizontalPager(
             state = pager,
@@ -189,7 +191,7 @@ private fun SlotRow(slot: OutfitSlot, items: List<Item>, pager: PagerState, heig
                         modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color.Black.copy(alpha = 0.45f))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
-                    if (item.ecoSole) Chip("環保鞋底", Accent, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(50)).background(Color.White))
+                    if (item.ecoSole) Chip(tr("環保鞋底"), Accent, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(50)).background(Color.White))
                 }
             }
         }

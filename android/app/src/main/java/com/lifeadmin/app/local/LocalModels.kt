@@ -1,16 +1,18 @@
 package com.lifeadmin.app.local
 
+import com.lifeadmin.app.i18n.tr
+
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** 大類別 */
 enum class MainCategory(val label: String, val emoji: String, val defaultUseType: UseType) {
-    FOOD("食物", "🍱", UseType.CONSUMABLE),
-    CLOTHES("衣服", "👕", UseType.REUSABLE),
-    SHOES("鞋子", "👟", UseType.REUSABLE),
-    MEDICINE("藥品", "💊", UseType.PORTION),
-    ELECTRONICS("電子設備", "📱", UseType.REUSABLE),
-    WEARABLE("穿戴物品", "⌚", UseType.REUSABLE);
+    FOOD(tr("食物"), "🍱", UseType.CONSUMABLE),
+    CLOTHES(tr("衣服"), "👕", UseType.REUSABLE),
+    SHOES(tr("鞋子"), "👟", UseType.REUSABLE),
+    MEDICINE(tr("藥品"), "💊", UseType.PORTION),
+    ELECTRONICS(tr("電子設備"), "📱", UseType.REUSABLE),
+    WEARABLE(tr("穿戴物品"), "⌚", UseType.REUSABLE);
 
     companion object {
         fun of(s: String?) = entries.firstOrNull { it.name == s } ?: FOOD
@@ -19,9 +21,9 @@ enum class MainCategory(val label: String, val emoji: String, val defaultUseType
 
 /** 使用方式 */
 enum class UseType(val label: String, val hint: String) {
-    CONSUMABLE("用完即消失", "每使用一次扣數量，例如：罐頭、飲料"),
-    PORTION("可使用 N 次", "每一份可使用多次，例如：奶粉一罐 40 匙、藥一盒 30 顆"),
-    REUSABLE("可重複使用", "例如：衣服、鞋子；最後可標記損壞或丟棄");
+    CONSUMABLE(tr("用完即消失"), tr("每使用一次扣數量，例如：罐頭、飲料")),
+    PORTION(tr("可使用 N 次"), tr("每一份可使用多次，例如：奶粉一罐 40 匙、藥一盒 30 顆")),
+    REUSABLE(tr("可重複使用"), tr("例如：衣服、鞋子；最後可標記損壞或丟棄"));
 
     companion object {
         fun of(s: String?) = entries.firstOrNull { it.name == s } ?: CONSUMABLE
@@ -29,7 +31,7 @@ enum class UseType(val label: String, val hint: String) {
 }
 
 enum class ItemStatus(val label: String) {
-    ACTIVE("使用中"), USED_UP("已用完"), BROKEN("已損壞"), DISCARDED("已丟棄"), GIVEN("已送人");
+    ACTIVE(tr("使用中")), USED_UP(tr("已用完")), BROKEN(tr("已損壞")), DISCARDED(tr("已丟棄")), GIVEN(tr("已送人"));
 
     companion object {
         fun of(s: String?) = entries.firstOrNull { it.name == s } ?: ACTIVE
@@ -38,7 +40,7 @@ enum class ItemStatus(val label: String) {
 
 /** 衣服細類在「穿搭」頁的位置（從上到下） */
 enum class OutfitSlot(val label: String) {
-    HAT("帽子"), OUTER("外套"), TOP("上衣"), BOTTOM("褲子 / 裙子"), SHOES("鞋子");
+    HAT(tr("帽子")), OUTER(tr("外套")), TOP(tr("上衣")), BOTTOM(tr("褲子 / 裙子")), SHOES(tr("鞋子"));
 
     companion object {
         fun of(s: String?) = entries.firstOrNull { it.name == s }
@@ -60,7 +62,7 @@ data class Item(
     val mfgDate: LocalDate? = null,
     val expiryDate: LocalDate? = null,
     val quantity: Double = 1.0,          // 目前剩餘數量
-    val unit: String = "個",
+    val unit: String = tr("個"),
     val useType: UseType = UseType.CONSUMABLE,
     val portions: Double = 0.0,          // PORTION：每一份可用幾次
     val remaining: Double = 0.0,         // PORTION：剩餘可用次數（全部份數合計）
@@ -87,9 +89,9 @@ data class Item(
     /** 依使用方式顯示剩餘量 */
     val stockText: String
         get() = when (useType) {
-            UseType.CONSUMABLE -> "剩 ${fmt(quantity)} $unit"
-            UseType.PORTION -> "剩 ${fmt(remaining)} 次" + if (portions > 0) "（約 ${fmt(kotlin.math.ceil(remaining / portions))} $unit）" else ""
-            UseType.REUSABLE -> "已使用 $useCount 次"
+            UseType.CONSUMABLE -> tr("剩 {0} {1}", fmt(quantity), tr(unit))
+            UseType.PORTION -> tr("剩 {0} 次", fmt(remaining)) + if (portions > 0) tr("（約 {0} {1}）", fmt(kotlin.math.ceil(remaining / portions)), tr(unit)) else ""
+            UseType.REUSABLE -> tr("已使用 {0} 次", useCount)
         }
 
     val isLowStock: Boolean
@@ -105,7 +107,7 @@ data class Item(
 }
 
 enum class UsageAction(val label: String) {
-    USE("使用"), RESTOCK("補貨"), BROKEN("損壞"), DISCARD("丟棄"), GIVE("送人"), USED_UP("用完"), RESTORE("恢復使用");
+    USE(tr("使用")), RESTOCK(tr("補貨")), BROKEN(tr("損壞")), DISCARD(tr("丟棄")), GIVE(tr("送人")), USED_UP(tr("用完")), RESTORE(tr("恢復使用"));
 
     companion object {
         fun of(s: String?) = entries.firstOrNull { it.name == s } ?: USE
@@ -153,7 +155,7 @@ data class ItemBatch(
 )
 
 enum class EventKind(val label: String) {
-    EVENT("行程"), TASK("工作 / 待辦");
+    EVENT(tr("行程")), TASK(tr("工作 / 待辦"));
 
     companion object {
         fun of(s: String?) = entries.firstOrNull { it.name == s } ?: EVENT

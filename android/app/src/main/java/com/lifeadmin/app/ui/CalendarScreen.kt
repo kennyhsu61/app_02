@@ -1,5 +1,7 @@
 package com.lifeadmin.app.ui
 
+import com.lifeadmin.app.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -99,12 +101,12 @@ fun CalendarScreen(nav: NavHostController) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { month = ym.minusMonths(1).toString() }) { Text("‹", fontSize = 24.sp) }
-                    Text("${ym.year} 年 ${ym.monthValue} 月", fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    Text(tr("{0} 年 {1} 月", ym.year, ym.monthValue), fontSize = 18.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                     TextButton(onClick = { month = ym.plusMonths(1).toString() }) { Text("›", fontSize = 24.sp) }
                 }
                 Row {
-                    listOf("日", "一", "二", "三", "四", "五", "六").forEach {
+                    listOf(tr("日"), tr("一"), tr("二"), tr("三"), tr("四"), tr("五"), tr("六")).forEach {
                         Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, color = TextSoft, fontSize = 12.sp)
                     }
                 }
@@ -145,32 +147,35 @@ fun CalendarScreen(nav: NavHostController) {
                     }
                 }
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Dot(Brand); Text(" 個人   ", fontSize = 12.sp, color = TextSoft)
-                    Dot(GroupPalette[0]); Text(" 群組   ", fontSize = 12.sp, color = TextSoft)
-                    Dot(Danger); Text(" 物品到期", fontSize = 12.sp, color = TextSoft)
+                    Dot(Brand); Text(tr(" 個人   "), fontSize = 12.sp, color = TextSoft)
+                    Dot(GroupPalette[0]); Text(tr(" 群組   "), fontSize = 12.sp, color = TextSoft)
+                    Dot(Danger); Text(tr(" 物品到期"), fontSize = 12.sp, color = TextSoft)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { month = YearMonth.now().toString(); selected = LocalDate.now().toString() }) { Text("今天") }
+                    TextButton(onClick = { month = YearMonth.now().toString(); selected = LocalDate.now().toString() }) { Text(tr("今天")) }
                 }
                 if (groups.isNotEmpty()) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        item { FilterChip(show == "all", { show = "all" }, label = { Text("全部") }) }
-                        item { FilterChip(show == "personal", { show = "personal" }, label = { Text("個人") }) }
+                        item { FilterChip(show == "all", { show = "all" }, label = { Text(tr("全部")) }) }
+                        item { FilterChip(show == "personal", { show = "personal" }, label = { Text(tr("個人")) }) }
                         items(groups, key = { it.id }) { g ->
                             FilterChip(show == "g:${g.id}", { show = "g:${g.id}" }, label = { Text("👥 ${g.name}") },
                                 leadingIcon = { Dot(groupColor(g.id)) })
                         }
                     }
                 }
-                if (groupOffline) Text("📡 目前離線，群組行事曆暫時無法顯示", fontSize = 12.sp, color = TextSoft)
-                SectionTitle("${sel.monthValue} 月 ${sel.dayOfMonth} 日（${"日一二三四五六"[sel.dayOfWeek.value % 7]}）")
+                if (groupOffline) Text(tr("📡 目前離線，群組行事曆暫時無法顯示"), fontSize = 12.sp, color = TextSoft)
+                SectionTitle(
+                    if (com.lifeadmin.app.i18n.I18n.isEn) sel.format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.ENGLISH))
+                    else "${sel.monthValue} 月 ${sel.dayOfMonth} 日（${"日一二三四五六"[sel.dayOfWeek.value % 7]}）"
+                )
             }
             val dayEvents = eventsOn(sel)
-            if (dayEvents.isEmpty() && expiries[sel] == null) item { HintCard("這天沒有安排，點右下角「＋」新增行程或工作") }
+            if (dayEvents.isEmpty() && expiries[sel] == null) item { HintCard(tr("這天沒有安排，點右下角「＋」新增行程或工作")) }
             items(dayEvents, key = { if (it.isGroup) "g${it.remoteId}" else "p${it.id}" }) { e ->
                 EventRow(e, onToggle = { toggleDone(e) }) { if (e.isGroup && !e.canEdit) viewing = e else editing = e }
             }
             expiries[sel]?.let { list ->
-                item { SectionTitle("到期物品") }
+                item { SectionTitle(tr("到期物品")) }
                 items(list, key = { "x${it.id}" }) { ItemRow(it) { nav.navigate(Routes.item(it.id)) } }
             }
         }
@@ -181,7 +186,7 @@ fun CalendarScreen(nav: NavHostController) {
                 editing = CalendarEvent(startAt = start, endAt = start + 3_600_000, remindMin = 30, groupId = g?.id, groupName = g?.name.orEmpty())
             },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-        ) { Icon(Icons.Filled.Add, "新增行程") }
+        ) { Icon(Icons.Filled.Add, tr("新增行程")) }
     }
 
     editing?.let { e ->
@@ -195,7 +200,7 @@ fun CalendarScreen(nav: NavHostController) {
         }) else null) { saved ->
             if (saved.isGroup) scope.launch {
                 runCatching { app.social.saveGroupEvent(saved) }
-                    .onSuccess { afterGroupChange(); context.toast("已加入「${saved.groupName}」行事曆，成員都看得到") }
+                    .onSuccess { afterGroupChange(); context.toast(tr("已加入「{0}」行事曆，成員都看得到", saved.groupName)) }
                     .onFailure { friendlyError(it)?.let(context::toast) }
             } else scope.launch {
                 val id = local.saveEvent(saved)
@@ -225,13 +230,13 @@ fun EventRow(e: CalendarEvent, showDate: Boolean = false, onToggle: (CalendarEve
                     color = if (e.done) TextSoft else TextStrong)
                 val start = e.startAt.toLocalDateTime()
                 val time = when {
-                    e.allDay -> "全天"
+                    e.allDay -> tr("全天")
                     e.endAt != null -> start.format(timeFmt) + " - " + e.endAt.toLocalDateTime().format(timeFmt)
                     else -> start.format(timeFmt)
                 }
                 Text((if (showDate) start.toLocalDate().fmt() + " " else "") + time + (if (e.location.isNotBlank()) "  @${e.location}" else ""),
                     fontSize = 13.sp, color = TextSoft)
-                if (e.isGroup) Text("👥 ${e.groupName} · ${e.creator} 建立", fontSize = 12.sp, color = groupColor(e.groupId!!))
+                if (e.isGroup) Text(tr("👥 {0} · {1} 建立", e.groupName, e.creator), fontSize = 12.sp, color = groupColor(e.groupId!!))
             }
             Chip(e.kind.label, if (e.kind == EventKind.TASK) Warn else Brand)
             if (e.remindMin >= 0) Text(" 🔔", fontSize = 12.sp)
@@ -239,7 +244,7 @@ fun EventRow(e: CalendarEvent, showDate: Boolean = false, onToggle: (CalendarEve
     }
 }
 
-private val remindOptions = listOf(-1 to "不提醒", 0 to "開始時", 10 to "10 分鐘前", 30 to "30 分鐘前", 60 to "1 小時前", 180 to "3 小時前", 1440 to "1 天前", 10080 to "1 週前")
+private val remindOptions = listOf(-1 to tr("不提醒"), 0 to tr("開始時"), 10 to tr("10 分鐘前"), 30 to tr("30 分鐘前"), 60 to tr("1 小時前"), 180 to tr("3 小時前"), 1440 to tr("1 天前"), 10080 to tr("1 週前"))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -258,37 +263,37 @@ fun EventEditDialog(initial: CalendarEvent, groups: List<Group> = emptyList(), o
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial.id == 0L) "新增" else "編輯") },
+        title = { Text(if (initial.id == 0L) tr("新增") else tr("編輯")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (initial.id == 0L && groups.isNotEmpty()) {
                     // 新增時才能選：個人行事曆（只存在手機）或某個群組的共用行事曆
                     val opts: List<Group?> = listOf<Group?>(null) + groups
-                    Dropdown("行事曆", opts, groups.firstOrNull { it.id == e.groupId }, { it?.let { g -> "👥 ${g.name}（群組共用）" } ?: "個人（只有自己看得到）" },
+                    Dropdown(tr("行事曆"), opts, groups.firstOrNull { it.id == e.groupId }, { it?.let { g -> tr("👥 {0}（群組共用）", g.name) } ?: tr("個人（只有自己看得到）") },
                         { g -> e = e.copy(groupId = g?.id, groupName = g?.name.orEmpty()) })
                 } else if (e.isGroup) {
-                    Text("👥 ${e.groupName} 共用行事曆", color = groupColor(e.groupId!!), fontWeight = FontWeight.Medium)
+                    Text(tr("👥 {0} 共用行事曆", e.groupName), color = groupColor(e.groupId!!), fontWeight = FontWeight.Medium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EventKind.entries.forEach { k -> FilterChip(e.kind == k, { e = e.copy(kind = k) }, label = { Text(k.label) }) }
                 }
-                OutlinedTextField(e.title, { e = e.copy(title = it.take(60)) }, label = { Text("標題 *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                DateField("日期", start.toLocalDate(), { d -> d?.let { setStart(it.atTime(start.toLocalTime())) } })
+                OutlinedTextField(e.title, { e = e.copy(title = it.take(60)) }, label = { Text(tr("標題 *")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                DateField(tr("日期"), start.toLocalDate(), { d -> d?.let { setStart(it.atTime(start.toLocalTime())) } })
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("全天", modifier = Modifier.weight(1f))
+                    Text(tr("全天"), modifier = Modifier.weight(1f))
                     Switch(e.allDay, { e = e.copy(allDay = it) })
                 }
                 if (!e.allDay) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TimeField("開始", start.toLocalTime(), Modifier.weight(1f)) { pickTime = "start" }
-                        TimeField("結束", end.toLocalTime(), Modifier.weight(1f)) { pickTime = "end" }
+                        TimeField(tr("開始"), start.toLocalTime(), Modifier.weight(1f)) { pickTime = "start" }
+                        TimeField(tr("結束"), end.toLocalTime(), Modifier.weight(1f)) { pickTime = "end" }
                     }
                 }
-                Dropdown("提醒", remindOptions, remindOptions.firstOrNull { it.first == e.remindMin } ?: remindOptions[0], { it.second },
+                Dropdown(tr("提醒"), remindOptions, remindOptions.firstOrNull { it.first == e.remindMin } ?: remindOptions[0], { it.second },
                     { e = e.copy(remindMin = it.first) })
-                OutlinedTextField(e.location, { e = e.copy(location = it.take(60)) }, label = { Text("地點") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(e.note, { e = e.copy(note = it.take(500)) }, label = { Text("備註") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                if (onDelete != null) TextButton(onClick = onDelete) { Text("刪除", color = Danger) }
+                OutlinedTextField(e.location, { e = e.copy(location = it.take(60)) }, label = { Text(tr("地點")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(e.note, { e = e.copy(note = it.take(500)) }, label = { Text(tr("備註")) }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                if (onDelete != null) TextButton(onClick = onDelete) { Text(tr("刪除"), color = Danger) }
             }
         },
         confirmButton = {
@@ -298,9 +303,9 @@ fun EventEditDialog(initial: CalendarEvent, groups: List<Group> = emptyList(), o
                     e.copy(startAt = s, endAt = s + 86_399_000)
                 } else e
                 onSave(fixed.copy(title = fixed.title.trim()))
-            }, enabled = e.title.isNotBlank()) { Text("儲存") }
+            }, enabled = e.title.isNotBlank()) { Text(tr("儲存")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("取消")) } }
     )
 
     pickTime?.let { which ->
@@ -318,9 +323,9 @@ fun EventEditDialog(initial: CalendarEvent, groups: List<Group> = emptyList(), o
                         e = e.copy(endAt = en.atZone(zone).toInstant().toEpochMilli())
                     }
                     pickTime = null
-                }) { Text("確定") }
+                }) { Text(tr("確定")) }
             },
-            dismissButton = { TextButton(onClick = { pickTime = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { pickTime = null }) { Text(tr("取消")) } },
             text = { TimePicker(state) }
         )
     }
@@ -346,24 +351,24 @@ private fun GroupEventViewDialog(e: CalendarEvent, onDismiss: () -> Unit, onTogg
         title = { Text(e.title) },
         text = {
             Column {
-                InfoRow("行事曆", "👥 ${e.groupName}")
-                InfoRow("類型", e.kind.label)
-                InfoRow("時間", start.toLocalDate().fmt() + " " + when {
-                    e.allDay -> "全天"
+                InfoRow(tr("行事曆"), "👥 ${e.groupName}")
+                InfoRow(tr("類型"), e.kind.label)
+                InfoRow(tr("時間"), start.toLocalDate().fmt() + " " + when {
+                    e.allDay -> tr("全天")
                     e.endAt != null -> start.format(timeFmt) + " - " + e.endAt.toLocalDateTime().format(timeFmt)
                     else -> start.format(timeFmt)
                 })
-                InfoRow("地點", e.location)
-                InfoRow("備註", e.note)
-                InfoRow("提醒", remindOptions.firstOrNull { it.first == e.remindMin }?.second)
-                InfoRow("建立者", e.creator)
-                Text("只有建立者或群組建立者可以修改", color = TextSoft, fontSize = 12.sp)
+                InfoRow(tr("地點"), e.location)
+                InfoRow(tr("備註"), e.note)
+                InfoRow(tr("提醒"), remindOptions.firstOrNull { it.first == e.remindMin }?.second)
+                InfoRow(tr("建立者"), e.creator)
+                Text(tr("只有建立者或群組建立者可以修改"), color = TextSoft, fontSize = 12.sp)
             }
         },
         confirmButton = {
-            if (e.kind == EventKind.TASK) TextButton(onClick = onToggle) { Text(if (e.done) "標記為未完成" else "標記為完成") }
-            else TextButton(onClick = onDismiss) { Text("關閉") }
+            if (e.kind == EventKind.TASK) TextButton(onClick = onToggle) { Text(if (e.done) tr("標記為未完成") else tr("標記為完成")) }
+            else TextButton(onClick = onDismiss) { Text(tr("關閉")) }
         },
-        dismissButton = { if (e.kind == EventKind.TASK) TextButton(onClick = onDismiss) { Text("關閉") } }
+        dismissButton = { if (e.kind == EventKind.TASK) TextButton(onClick = onDismiss) { Text(tr("關閉")) } }
     )
 }

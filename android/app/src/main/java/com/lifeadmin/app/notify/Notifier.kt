@@ -1,5 +1,7 @@
 package com.lifeadmin.app.notify
 
+import com.lifeadmin.app.i18n.tr
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -30,12 +32,12 @@ object Notifier {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
         listOf(
-            NotificationChannel(CH_EXPIRY, "到期提醒", NotificationManager.IMPORTANCE_HIGH).apply { description = "食物、藥品等到期前 1 個月、1 週、1 天提醒" },
-            NotificationChannel(CH_ECO, "環保鞋底提醒", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "環保鞋底的鞋子太久沒穿時提醒（約每月一次）" },
-            NotificationChannel(CH_EVENT, "行事曆提醒", NotificationManager.IMPORTANCE_HIGH).apply { description = "行程與工作提醒" },
-            NotificationChannel(CH_MESSAGE, "訊息", NotificationManager.IMPORTANCE_HIGH).apply { description = "好友與群組的新訊息" },
-            NotificationChannel(CH_STOCK, "補貨提醒", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "數量低於設定值時提醒補貨" },
-            NotificationChannel(CH_SHARE, "共享物品", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "群組成員使用或補充你共享的物品" }
+            NotificationChannel(CH_EXPIRY, tr("到期提醒"), NotificationManager.IMPORTANCE_HIGH).apply { description = tr("食物、藥品等到期前 1 個月、1 週、1 天提醒") },
+            NotificationChannel(CH_ECO, tr("環保鞋底提醒"), NotificationManager.IMPORTANCE_DEFAULT).apply { description = tr("環保鞋底的鞋子太久沒穿時提醒（約每月一次）") },
+            NotificationChannel(CH_EVENT, tr("行事曆提醒"), NotificationManager.IMPORTANCE_HIGH).apply { description = tr("行程與工作提醒") },
+            NotificationChannel(CH_MESSAGE, tr("訊息"), NotificationManager.IMPORTANCE_HIGH).apply { description = tr("好友與群組的新訊息") },
+            NotificationChannel(CH_STOCK, tr("補貨提醒"), NotificationManager.IMPORTANCE_DEFAULT).apply { description = tr("數量低於設定值時提醒補貨") },
+            NotificationChannel(CH_SHARE, tr("共享物品"), NotificationManager.IMPORTANCE_DEFAULT).apply { description = tr("群組成員使用或補充你共享的物品") }
         ).forEach { nm.createNotificationChannel(it) }
     }
 
