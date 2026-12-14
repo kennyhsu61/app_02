@@ -3,11 +3,12 @@ package com.lifeadmin.app.i18n
 // 自動產生：中文 → 英文對照（scratchpad/gen_en.py）
 
 internal object En {
-    val map: Map<String, String> = HashMap<String, String>(1184).apply {
+    val map: Map<String, String> = HashMap<String, String>(1264).apply {
         part0(this)
         part1(this)
         part2(this)
         part3(this)
+        part4(this)
     }
 
     private fun part0(m: HashMap<String, String>) {
@@ -612,6 +613,49 @@ internal object En {
         m["數量或內容格式錯誤"] = "Invalid quantity or content"
         m["有效期限格式錯誤"] = "Invalid expiry date"
         m["點選切換語言（APP 會重新啟動）"] = "Tap to change language (the app will restart)"
+        m["已使用完"] = "Used up"
+        m["✔ 已使用完（直接結束此物品）"] = "✔ Used up (finish this item now)"
+        m["「{0}」剩餘的 {1} 將歸零，並移到「已結束」清單（之後補貨可恢復）。"] = "The remaining {1} of “{0}” will be set to zero and moved to the “Ended” list (restocking restores it)."
+        m["已標記為已使用完"] = "Marked as used up"
+        m["男"] = "Male"
+        m["女"] = "Female"
+        m["不填"] = "Not specified"
+        m["國小"] = "Elementary school"
+    }
+
+    private fun part4(m: HashMap<String, String>) {
+        m["國中"] = "Junior high school"
+        m["高中 / 高職"] = "High school / Vocational"
+        m["專科"] = "Junior college"
+        m["大學"] = "Bachelor's degree"
+        m["碩士"] = "Master's degree"
+        m["博士"] = "Doctorate"
+        m["頭像已更新"] = "Profile photo updated"
+        m["身高格式錯誤"] = "Invalid height"
+        m["體重格式錯誤"] = "Invalid weight"
+        m["個人資訊已儲存"] = "Personal info saved"
+        m["個人資訊"] = "Personal info"
+        m["頭像好友與群組成員看得到"] = "Friends and group members can see your profile photo"
+        m["個人資料"] = "Personal details"
+        m["以下資料只有你自己看得到"] = "Only you can see the details below"
+        m["生日"] = "Birthday"
+        m["{0} 歲"] = "{0} years old"
+        m["性別"] = "Gender"
+        m["身高（公分）"] = "Height (cm)"
+        m["體重（公斤）"] = "Weight (kg)"
+        m["過輕"] = "underweight"
+        m["正常"] = "normal"
+        m["過重"] = "overweight"
+        m["肥胖"] = "obese"
+        m["血型"] = "Blood type"
+        m["學歷"] = "Education"
+        m["職業"] = "Occupation"
+        m["自我介紹"] = "About me"
+        m["編輯個人資訊"] = "Edit personal info"
+        m["生日格式錯誤"] = "Invalid birthday"
+        m["身高需在 30~260 公分之間"] = "Height must be between 30 and 260 cm"
+        m["體重需在 2~400 公斤之間"] = "Weight must be between 2 and 400 kg"
+        m["個人資料內容太長"] = "Personal details are too long"
     }
 
     /** 伺服器組出來的動態訊息 / 共享物品的庫存文字 */

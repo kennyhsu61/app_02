@@ -22,6 +22,7 @@ class SocialRepository(
     val baseUrl: String get() = api.baseUrl
 
     fun sharePhotoUrl(id: Long) = "${api.baseUrl}api/v1/shares/$id/photo"
+    fun avatarUrl(userId: Long) = "${api.baseUrl}api/v1/users/$userId/avatar"
 
     // ---------- 好友 ----------
 

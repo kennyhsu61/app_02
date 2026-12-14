@@ -390,6 +390,18 @@ class LocalRepository(context: Context, val userId: Long) {
         u
     }
 
+    /** 已使用完：剩餘數量 / 次數歸零、所有批次清空，標記為「已用完」並記錄 */
+    suspend fun useUp(id: Long): Item? = io {
+        val it = readItemSync(id) ?: return@io null
+        db.execSQL("UPDATE item_batches SET left_qty = 0 WHERE item_id = ?", arrayOf(id))
+        val left = if (it.useType == UseType.PORTION) it.remaining else it.quantity
+        val u = it.copy(quantity = 0.0, remaining = 0.0, status = ItemStatus.USED_UP)
+        writeItem(u)
+        log(id, UsageAction.USED_UP, left, tr("已使用完"))
+        changed()
+        u
+    }
+
     suspend fun usageLogs(itemId: Long): List<UsageLog> = io {
         db.rawQuery("SELECT * FROM usage_logs WHERE item_id = ? ORDER BY at DESC, id DESC LIMIT 200",
             arrayOf(itemId.toString())).use { c -> c.map(::readLog) }

@@ -51,8 +51,26 @@ data class Me(
     val email: String,
     val phone: String,
     val nickname: String,
-    @SerializedName("created_at") val createdAt: String?
+    @SerializedName("created_at") val createdAt: String?,
+    val profile: Profile? = null
 )
+
+/** 個人資料（只有本人看得到）；avatarAt = 頭像更新時間（0 = 沒有頭像） */
+data class Profile(
+    val birthday: String? = "",
+    val gender: String? = "",
+    @SerializedName("height_cm") val heightCm: Double? = null,
+    @SerializedName("weight_kg") val weightKg: Double? = null,
+    val education: String? = "",
+    val occupation: String? = "",
+    @SerializedName("blood_type") val bloodType: String? = "",
+    val bio: String? = "",
+    @SerializedName("avatar_at") val avatarAt: Long = 0
+)
+
+data class AvatarReq(val photo: String)
+
+data class AvatarResp(@SerializedName("avatar_at") val avatarAt: Long)
 
 data class UpdateMeReq(val email: String? = null, val phone: String? = null, val nickname: String? = null)
 

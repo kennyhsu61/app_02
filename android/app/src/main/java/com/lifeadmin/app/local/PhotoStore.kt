@@ -80,6 +80,24 @@ class PhotoStore(private val context: Context) {
         if (bytes.size > maxKB * 1024) null else Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
+    /** 頭像：裁成正方形、512px、壓到 maxKB 以下，回傳 Base64 */
+    suspend fun avatarBase64(uri: Uri, maxKB: Int = 400): String? = withContext(Dispatchers.IO) {
+        val src = decodeScaled(uri, 1024) ?: return@withContext null
+        val side = minOf(src.width, src.height)
+        val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+        val out512 = if (side > 512) Bitmap.createScaledBitmap(square, 512, 512, true) else square
+        var q = 88
+        var bytes: ByteArray
+        do {
+            val out = ByteArrayOutputStream()
+            out512.compress(Bitmap.CompressFormat.JPEG, q, out)
+            bytes = out.toByteArray()
+            q -= 12
+        } while (bytes.size > maxKB * 1024 && q > 20)
+        listOf(src, square, out512).distinct().forEach { it.recycle() }
+        if (bytes.size > maxKB * 1024) null else Base64.encodeToString(bytes, Base64.NO_WRAP)
+    }
+
     private fun decodeScaled(uri: Uri, maxSide: Int): Bitmap? {
         val cr = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

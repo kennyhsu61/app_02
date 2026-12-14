@@ -34,6 +34,7 @@ object Routes {
     const val GROUP = "group/{id}"
     const val SHARED = "shared?group={group}&title={title}"
     const val SETTINGS = "settings"
+    const val PROFILE = "profile"
     const val RECORDS = "records"
 
     fun main(tab: Int = 0) = "main?tab=$tab"
@@ -183,7 +184,8 @@ fun AppNav() {
         ) { e ->
             SharedItemsScreen(groupId = e.arguments?.getLong("group") ?: 0L, title = e.arguments?.getString("title").orEmpty(), onBack = { nav.popBackStack() })
         }
-        composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }, onLogout = logout) }
+        composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }, onLogout = logout, onProfile = { nav.navigate(Routes.PROFILE) }) }
+        composable(Routes.PROFILE) { ProfileScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.RECORDS) { RecordsScreen(onBack = { nav.popBackStack() }, onOpenItem = { nav.navigate(Routes.item(it)) }) }
     }
     // 自動上鎖：蓋在目前畫面上（解鎖後回到原本的畫面，編輯中的資料不會遺失）

@@ -29,11 +29,11 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Unit) {
     val app = app()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var me by remember { mutableStateOf<Me?>(null) }
+    val me by com.lifeadmin.app.data.MeState.me.collectAsState()
     var meError by remember { mutableStateOf<String?>(null) }
     var editProfile by remember { mutableStateOf(false) }
     var changePw by remember { mutableStateOf(false) }
@@ -43,7 +43,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
     var canNotify by remember { mutableStateOf(Notifier.canNotify(context)) }
 
     LaunchedEffect(Unit) {
-        try { me = app.auth.me() } catch (e: Throwable) { meError = friendlyError(e) }
+        try { app.auth.me() } catch (e: Throwable) { meError = friendlyError(e) }
     }
 
     Scaffold(topBar = {
@@ -52,7 +52,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Row(Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(app.tokens.displayName, 56.dp)
+                    UserAvatar(app.tokens.userId, app.tokens.displayName, 56.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(app.tokens.displayName, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -63,7 +63,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                         }
                         meError?.let { Text(tr("（離線中，無法讀取會員資料）"), color = TextSoft, fontSize = 12.sp) }
                     }
-                    TextButton(onClick = { editProfile = true }, enabled = me != null) { Text(tr("編輯")) }
+                    TextButton(onClick = onProfile) { Text(tr("編輯個人資訊")) }
                 }
             }
 
@@ -135,7 +135,7 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit) {
         }
     }
 
-    if (editProfile) me?.let { m -> ProfileDialog(m, onDismiss = { editProfile = false }) { me = it; editProfile = false } }
+    if (editProfile) me?.let { m -> ProfileDialog(m, onDismiss = { editProfile = false }) { editProfile = false } }
     if (changePw) ChangePasswordDialog { changePw = false }
     if (confirmLogout) ConfirmDialog(tr("登出"), tr("確定要登出嗎？（手機上的物品資料會保留，下次登入同帳號即可看到）"), tr("登出"), danger = true,
         onDismiss = { confirmLogout = false }, onConfirm = onLogout)

@@ -98,6 +98,31 @@ photo = call("GET", f"/api/v1/shares/{sl['items'][0]['id']}/photo", token=tb, ra
 assert photo == jpeg
 print("  OK photo download")
 
+# 個人資料與頭像
+pr = ok(call("PUT", "/api/v1/me/profile", {"birthday": "1990-05-20", "gender": "male", "height_cm": 175.5, "weight_kg": 68,
+                                          "education": "bachelor", "occupation": "工程師", "blood_type": "o", "bio": "你好"}, token=ta), "update profile")
+assert pr["birthday"] == "1990-05-20" and pr["blood_type"] == "O" and pr["height_cm"] == 175.5 and pr["avatar_at"] == 0, pr
+me = ok(call("GET", "/api/v1/me", token=ta), "me with profile")
+assert me["profile"]["occupation"] == "工程師", me
+r = call("PUT", "/api/v1/me/profile", {"birthday": "2999-01-01"}, token=ta)
+assert r["code"] == 40000, r
+r = call("PUT", "/api/v1/me/profile", {"height_cm": 999}, token=ta)
+assert r["code"] == 40000, r
+r = call("PUT", "/api/v1/me/profile", {"gender": "robot"}, token=ta)
+assert r["code"] == 40000, r
+print("  OK invalid profile rejected")
+assert call("GET", f"/api/v1/users/{ida}/avatar", token=tb)["code"] == 40400
+print("  OK no avatar yet")
+r = call("PUT", "/api/v1/me/avatar", {"photo": base64.b64encode(b"\xff\xd8\xff\xe0<script>").decode()}, token=ta)
+assert r["code"] == 40000, r
+print("  OK fake avatar rejected")
+av = ok(call("PUT", "/api/v1/me/avatar", {"photo": base64.b64encode(jpeg).decode()}, token=ta), "set avatar")
+assert av["avatar_at"] > 0
+assert call("GET", f"/api/v1/users/{ida}/avatar", token=tb, raw=True) == jpeg
+print("  OK friend sees avatar")
+assert call("GET", f"/api/v1/users/{ida}/avatar", token=ta, raw=True) == jpeg
+print("  OK own avatar")
+
 # --- 共享成員增減（B 是成員，A 是擁有者）---
 sid = sl["items"][0]["id"]
 r = ok(call("POST", f"/api/v1/shares/{sid}/logs", {"action": "use", "amount": 1, "note": "早餐"}, token=tb), "member use")
@@ -158,6 +183,11 @@ ok(call("DELETE", f"/api/v1/friends/{idb}", token=ta), "delete friend")
 r = call("POST", "/api/v1/messages", {"peer_id": ida, "content": "還在嗎"}, token=tb)
 assert r["code"] == 40042, r
 print("  OK cannot DM non-friend")
+assert call("GET", f"/api/v1/users/{ida}/avatar", token=tb)["code"] == 40400
+print("  OK non-friend cannot see avatar")
+ok(call("DELETE", "/api/v1/me/avatar", token=ta), "delete avatar")
+assert call("GET", f"/api/v1/users/{ida}/avatar", token=ta)["code"] == 40400
+print("  OK avatar removed")
 ok(call("POST", "/api/v1/auth/logout", {}, token=ta), "logout")
 assert call("GET", "/api/v1/me", token=ta)["code"] == 40103
 print("ALL PASSED")

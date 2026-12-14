@@ -167,10 +167,22 @@ class AuthRepository(
 
     // ---------- 會員資料 ----------
 
-    suspend fun me(): Me = api.require { me() }
+    suspend fun me(): Me = api.require { me() }.also { MeState.update(it) }
+
+    suspend fun updateProfile(p: Profile): Profile = api.require { updateProfile(p) }.also { pr ->
+        MeState.me.value = MeState.me.value?.copy(profile = pr)
+    }
+
+    /** 上傳頭像（Base64 JPEG），回傳新的頭像版本 */
+    suspend fun setAvatar(base64: String): Long = api.require { setAvatar(AvatarReq(base64)) }.avatarAt.also { MeState.setAvatarAt(it) }
+
+    suspend fun deleteAvatar() {
+        api.call { deleteAvatar() }
+        MeState.setAvatarAt(0)
+    }
 
     suspend fun updateMe(email: String, phone: String, nickname: String): Me =
-        api.require { updateMe(UpdateMeReq(email.trim(), phone.trim(), nickname.trim())) }.also { tokens.updateNickname(it.nickname) }
+        api.require { updateMe(UpdateMeReq(email.trim(), phone.trim(), nickname.trim())) }.also { tokens.updateNickname(it.nickname); MeState.update(it) }
 
     suspend fun changePassword(old: String, new: String) {
         api.call { changePassword(ChangePasswordReq(old, new)) }
@@ -179,5 +191,6 @@ class AuthRepository(
     suspend fun logout() {
         runCatching { api.call { logout() } }
         tokens.clear()
+        MeState.clear()
     }
 }

@@ -62,6 +62,10 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("GET /api/v1/me", s.auth(s.handleMe))
 	mux.Handle("PATCH /api/v1/me", s.auth(s.handleUpdateMe))
 	mux.Handle("POST /api/v1/me/password", s.auth(s.handleChangePassword))
+	mux.Handle("PUT /api/v1/me/profile", s.auth(s.handleUpdateProfile))
+	mux.Handle("PUT /api/v1/me/avatar", s.auth(s.handleSetAvatar))
+	mux.Handle("DELETE /api/v1/me/avatar", s.auth(s.handleDeleteAvatar))
+	mux.Handle("GET /api/v1/users/{id}/avatar", s.auth(s.handleUserAvatar))
 
 	// 指紋
 	mux.Handle("GET /api/v1/biometric/credentials", s.auth(s.handleListCredentials))

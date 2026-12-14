@@ -47,6 +47,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
     var batchMenu by remember { mutableStateOf<ItemBatch?>(null) }
     var batchExpiryEdit by remember { mutableStateOf<ItemBatch?>(null) }
     var restockEdit by remember { mutableStateOf<RestockEditTarget?>(null) }
+    var confirmUseUp by remember { mutableStateOf(false) }
     var batchDiscard by remember { mutableStateOf<ItemBatch?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -148,6 +149,13 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                         if (it.useType != UseType.REUSABLE) {
                             OutlinedButton(onClick = { amountDialog = "use" }, modifier = Modifier.weight(1f)) { Text(tr("使用多份")) }
                         }
+                    }
+                    // 可使用 N 次（例如食物一罐分多次吃）：可以直接標記已使用完
+                    if (it.useType == UseType.PORTION) {
+                        OutlinedButton(
+                            onClick = { confirmUseUp = true }, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger)
+                        ) { Text(tr("✔ 已使用完（直接結束此物品）")) }
                     }
                 } else {
                     OutlinedButton(onClick = { scope.launch { local.setStatus(it.id, ItemStatus.ACTIVE); syncShare() } },
@@ -274,6 +282,16 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
             app.photos.delete(cur.photo)
             app.photos.delete(cur.storagePhoto)
             onBack()
+        }
+    }
+    if (confirmUseUp && cur != null) ConfirmDialog(
+        tr("已使用完"), tr("「{0}」剩餘的 {1} 將歸零，並移到「已結束」清單（之後補貨可恢復）。", cur.title, cur.stockText),
+        tr("已使用完"), danger = true, onDismiss = { confirmUseUp = false }
+    ) {
+        scope.launch {
+            local.useUp(cur.id)
+            syncShare()
+            context.toast(tr("已標記為已使用完"))
         }
     }
     statusConfirm?.let { s ->

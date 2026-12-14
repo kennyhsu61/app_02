@@ -123,7 +123,7 @@ private fun ConversationsTab(nav: NavHostController, onUnreadChanged: (Int) -> U
                 ClickRow(
                     text = c.title, sub = c.last?.let { m -> (if (c.kind == "group") m.sender.display + "：" else "") + m.content } ?: tr("（尚無訊息）"),
                     onClick = { nav.navigate(Routes.chat(c.conv, c.title)) },
-                    leading = { Avatar(if (c.kind == "group") tr("群") else c.title, color = if (c.kind == "group") Warn else Brand) },
+                    leading = { if (c.kind != "group" && c.peer != null) UserAvatar(c.peer.id, c.title) else Avatar(if (c.kind == "group") tr("群") else c.title, color = if (c.kind == "group") Warn else Brand) },
                     trailing = {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(isoToLocal(c.last?.createdAt), fontSize = 12.sp, color = TextSoft)
@@ -176,7 +176,7 @@ private fun FriendsTab(nav: NavHostController) {
                 items(requests, key = { "r${it.id}" }) { r ->
                     ClickRow(
                         text = r.user.display, sub = if (r.direction == "in") tr("想加你為好友") else tr("等待對方回覆"), onClick = {},
-                        leading = { Avatar(r.user.display) },
+                        leading = { UserAvatar(r.user.id, r.user.display) },
                         trailing = {
                             Row {
                                 if (r.direction == "in") {
@@ -196,7 +196,7 @@ private fun FriendsTab(nav: NavHostController) {
                 ClickRow(
                     text = f.brief.display, sub = "@${f.account}",
                     onClick = { nav.navigate(Routes.chat(SocialRepository.directConv(app.auth.currentUserId, f.id), f.brief.display)) },
-                    leading = { Avatar(f.brief.display) },
+                    leading = { UserAvatar(f.id, f.brief.display) },
                     trailing = { TextButton(onClick = { removeFriend = f }) { Text(tr("刪除"), color = TextSoft) } }
                 )
                 HorizontalDivider(Modifier.padding(start = 68.dp))
@@ -303,7 +303,7 @@ private fun SearchFriendDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
                 }, enabled = account.length >= 4 && !busy) { Text(tr("搜尋")) }
                 result?.let { r ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(r.user.display)
+                        UserAvatar(r.user.id, r.user.display)
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(r.user.display, fontWeight = FontWeight.Bold)
@@ -453,7 +453,7 @@ fun GroupDetailScreen(id: Long, onBack: () -> Unit, onChat: (String, String) -> 
                     items(g.members.orEmpty(), key = { it.id }) { m ->
                         ClickRow(
                             text = m.display + if (m.id == me) tr("（我）") else "", sub = if (m.id == g.ownerId) tr("建立者") else "@${m.account}", onClick = {},
-                            leading = { Avatar(m.display) },
+                            leading = { UserAvatar(m.id, m.display) },
                             trailing = {
                                 if (g.isOwner && m.id != g.ownerId) TextButton(onClick = {
                                     confirm = tr("確定把「{0}」移出群組？", m.display) to {

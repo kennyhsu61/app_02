@@ -241,3 +241,21 @@ CREATE TABLE IF NOT EXISTS group_events (
   CONSTRAINT fk_ge_group FOREIGN KEY (group_id) REFERENCES user_groups (id) ON DELETE CASCADE,
   CONSTRAINT fk_ge_creator FOREIGN KEY (creator_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='群組共用行事曆';
+
+-- 個人資料（只有本人看得到）與頭像（好友 / 同群組成員看得到）
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id      BIGINT UNSIGNED NOT NULL,
+  birthday     DATE            NULL,
+  gender       VARCHAR(8)      NOT NULL DEFAULT '' COMMENT 'male / female / other / 空白',
+  height_cm    DECIMAL(5,1)    NULL,
+  weight_kg    DECIMAL(5,1)    NULL,
+  education    VARCHAR(32)     NOT NULL DEFAULT '',
+  occupation   VARCHAR(40)     NOT NULL DEFAULT '',
+  blood_type   VARCHAR(4)      NOT NULL DEFAULT '',
+  bio          VARCHAR(200)    NOT NULL DEFAULT '',
+  avatar_file  VARCHAR(80)     NOT NULL DEFAULT '',
+  avatar_at    BIGINT          NOT NULL DEFAULT 0 COMMENT '頭像更新時間（ms，給 APP 快取用）',
+  updated_at   DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_profile_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='會員個人資料';

@@ -31,6 +31,15 @@ interface ApiService {
     @PATCH("api/v1/me")
     suspend fun updateMe(@Body req: UpdateMeReq): Response<ApiResponse<Me>>
 
+    @PUT("api/v1/me/profile")
+    suspend fun updateProfile(@Body req: Profile): Response<ApiResponse<Profile>>
+
+    @PUT("api/v1/me/avatar")
+    suspend fun setAvatar(@Body req: AvatarReq): Response<ApiResponse<AvatarResp>>
+
+    @DELETE("api/v1/me/avatar")
+    suspend fun deleteAvatar(): Response<ApiResponse<Any>>
+
     @POST("api/v1/me/password")
     suspend fun changePassword(@Body req: ChangePasswordReq): Response<ApiResponse<Any>>
 

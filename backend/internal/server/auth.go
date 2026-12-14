@@ -501,13 +501,14 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 type meDTO struct {
-	ID          int64      `json:"id"`
-	Account     string     `json:"account"`
-	Email       string     `json:"email"`
-	Phone       string     `json:"phone"`
-	Nickname    string     `json:"nickname"`
-	CreatedAt   time.Time  `json:"created_at"`
-	LastLoginAt *time.Time `json:"last_login_at"`
+	ID          int64       `json:"id"`
+	Account     string      `json:"account"`
+	Email       string      `json:"email"`
+	Phone       string      `json:"phone"`
+	Nickname    string      `json:"nickname"`
+	CreatedAt   time.Time   `json:"created_at"`
+	LastLoginAt *time.Time  `json:"last_login_at"`
+	Profile     *profileDTO `json:"profile"`
 }
 
 func (s *Server) loadMe(ctx context.Context, uid int64) (*meDTO, error) {
@@ -521,6 +522,9 @@ func (s *Server) loadMe(ctx context.Context, uid int64) (*meDTO, error) {
 	}
 	if ll.Valid {
 		m.LastLoginAt = &ll.Time
+	}
+	if m.Profile, err = s.loadProfile(ctx, uid); err != nil {
+		return nil, err
 	}
 	return m, nil
 }

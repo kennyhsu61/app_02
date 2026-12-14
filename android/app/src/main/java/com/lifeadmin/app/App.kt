@@ -40,6 +40,7 @@ class App : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         com.lifeadmin.app.i18n.I18n.init(this)
+        com.lifeadmin.app.data.MeState.init(this)
         tokens = TokenStore(this)
         device = DeviceStore(this)
         photos = PhotoStore(this)
