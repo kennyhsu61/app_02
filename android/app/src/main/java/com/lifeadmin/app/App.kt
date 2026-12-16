@@ -60,6 +60,17 @@ class App : Application(), ImageLoaderFactory {
         return LocalRepository(this, uid).also { local = it }
     }
 
+    /** 刪除帳號後：清掉這支手機上該帳號的物品資料庫、照片與 AI 穿搭快取 */
+    suspend fun wipeLocalData(uid: Long) {
+        // 此時登入狀態已清除，不能用 local()；直接開這個帳號的資料庫
+        val repo = synchronized(this) { local?.takeIf { it.userId == uid }.also { local = null } } ?: LocalRepository(this, uid)
+        val photosToDelete = runCatching { repo.allPhotoNames() }.getOrDefault(emptyList())
+        repo.close()
+        photosToDelete.forEach { photos.delete(it) }
+        deleteDatabase("life_$uid.db")
+        getSharedPreferences("tryon", MODE_PRIVATE).edit().clear().apply()
+    }
+
     @Synchronized
     fun localOrNull(): LocalRepository? = if (tokens.isLoggedIn) local() else null
 

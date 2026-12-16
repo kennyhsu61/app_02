@@ -60,14 +60,45 @@ class PhotoStore(private val context: Context) {
         }.getOrNull()
     }
 
+    // ---------- AI 模擬穿搭結果（同一組衣物生成過就重用，不再花費） ----------
+    private val tryOnDir = File(context.filesDir, "tryon").apply { mkdirs() }
+
+    fun tryOnFile(name: String?): File? = name?.let { File(tryOnDir, File(it).name) }?.takeIf { it.exists() }
+
+    /** 存一張新的 AI 穿搭圖，回傳檔名（紀錄保留到使用者自行刪除） */
+    suspend fun saveTryOn(bytes: ByteArray): String = withContext(Dispatchers.IO) {
+        val name = "tryon_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.img"
+        File(tryOnDir, name).writeBytes(bytes)
+        name
+    }
+
+    fun deleteTryOn(name: String?) { tryOnFile(name)?.delete() }
+
+    /** 存一份到手機相簿（Pictures/LifeAdmin） */
+    suspend fun exportToGallery(f: File): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val isPng = f.inputStream().use { it.read() } == 0x89
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "outfit_${System.currentTimeMillis()}." + if (isPng) "png" else "jpg")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, if (isPng) "image/png" else "image/jpeg")
+                if (android.os.Build.VERSION.SDK_INT >= 29) put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/LifeAdmin")
+            }
+            val cr = context.contentResolver
+            val uri = cr.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
+            cr.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } } ?: return@runCatching false
+            true
+        }.getOrDefault(false)
+    }
+
     fun delete(name: String?) {
+        if (name != null && name.startsWith("tryon:")) return deleteTryOn(name.removePrefix("tryon:"))
         name?.let { File(dir, it).delete() }
     }
 
     /** 共享上傳用：長邊 1024px、壓到 maxKB 以下，回傳 Base64 */
-    suspend fun base64ForUpload(name: String?, maxKB: Int = 900): String? = withContext(Dispatchers.IO) {
+    suspend fun base64ForUpload(name: String?, maxKB: Int = 900, maxSide: Int = 1024): String? = withContext(Dispatchers.IO) {
         val f = file(name) ?: return@withContext null
-        val bmp = decodeScaled(Uri.fromFile(f), 1024) ?: return@withContext null
+        val bmp = decodeScaled(Uri.fromFile(f), maxSide) ?: return@withContext null
         var q = 80
         var bytes: ByteArray
         do {

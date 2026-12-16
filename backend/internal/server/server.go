@@ -66,6 +66,14 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("PUT /api/v1/me/avatar", s.auth(s.handleSetAvatar))
 	mux.Handle("DELETE /api/v1/me/avatar", s.auth(s.handleDeleteAvatar))
 	mux.Handle("GET /api/v1/users/{id}/avatar", s.auth(s.handleUserAvatar))
+	mux.Handle("DELETE /api/v1/me", s.auth(s.handleDeleteAccount))
+	mux.Handle("POST /api/v1/me/vip-request", s.auth(s.handleVIPRequest))
+	mux.Handle("POST /api/v1/me/terms", s.auth(s.handleAcceptTerms))
+	mux.Handle("POST /api/v1/reports", s.auth(s.handleReport))
+
+	// AI 模擬穿搭
+	mux.Handle("GET /api/v1/outfit/tryon/quota", s.auth(s.handleTryOnQuota))
+	mux.Handle("POST /api/v1/outfit/tryon", s.auth(s.handleTryOn))
 
 	// 指紋
 	mux.Handle("GET /api/v1/biometric/credentials", s.auth(s.handleListCredentials))

@@ -12,7 +12,7 @@ APP_02/
 │   ├─ uploads/             共享物品的照片
 │   ├─ scripts/smoke_test.py 後端整合測試
 │   ├─ start-server.bat     Windows 一鍵啟動
-│   └─ cmd/{server,migrate,gencert}、internal/{config,storage,security,server}
+│   └─ cmd/{server,migrate,gencert,admin}、internal/{config,storage,security,server}
 └─ android/                                  ← Kotlin 原生 APP（Jetpack Compose）
     ├─ gradle.properties    ★ API 位址
     ├─ keystore/release.jks  正式版簽章金鑰（請備份！遺失將無法更新 APP）
@@ -35,6 +35,20 @@ APP_02/
    - 正式版要從外網連線，路由器需把 **8444** 轉到這台電腦。
 4. 檢查：`curl http://localhost:8081/healthz`
 5. 整合測試（會建立 2 個 `t_xxxxxx_a/b` 測試帳號）：`python scripts/smoke_test.py`
+6. **既有資料庫升級**（2026-12-16 版新增 VIP / 服務條款 / 檢舉）：只需執行一次
+   ```bash
+   go run ./cmd/migrate -config config.yaml sql/migrate_002_vip_terms_reports.sql sql/schema.sql
+   ```
+7. 管理工具（後台完成前用來審核 VIP、處理檢舉）：
+   ```bash
+   go run ./cmd/admin -config config.yaml vip-requests              # 待審核的 VIP 申請
+   go run ./cmd/admin -config config.yaml vip-approve <帳號> [天數]  # 核准（天數省略 = 永久）
+   go run ./cmd/admin -config config.yaml vip-reject <帳號> [原因]   # 退回
+   go run ./cmd/admin -config config.yaml vip-revoke <帳號>          # 取消 VIP
+   go run ./cmd/admin -config config.yaml vip-list                  # 目前的 VIP
+   go run ./cmd/admin -config config.yaml reports [all]             # 待處理（或全部）檢舉 / 申訴
+   go run ./cmd/admin -config config.yaml report-done <編號> [rejected]
+   ```
 
 > Windows 上 Go 若出現 `Access is denied`（寫入 `C:\Program Files\Go`），請先設定
 > `set GOPATH=%USERPROFILE%\go`（`start-server.bat` 已處理）。
@@ -74,6 +88,11 @@ copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 | 17 | 「可使用 N 次」的物品可直接標記「已使用完」 | 物品頁「✔ 已使用完」：剩餘數量 / 次數與所有批次歸零、移到「已結束」並留下紀錄；之後補貨會自動恢復使用中 |
 | 18 | 個人資訊與頭像 | 設定 →「編輯個人資訊」：暱稱、E-Mail、電話、生日（顯示年齡）、性別、身高、體重（顯示 BMI）、血型、學歷、職業、自我介紹（只有本人看得到）；頭像可拍照或選照片（裁成正方形 512px），好友與同群組成員看得到 |
 | 19 | 語言切換（繁體中文 / English） | 設定頁或登入畫面右上角切換，APP 會重新啟動套用 |
+| 20 | AI 模擬穿搭（👑 VIP 專屬） | 穿搭頁「✨ AI 模擬穿搭」，非 VIP 會顯示申請視窗：把目前選的衣物（有照片送照片、沒照片送名稱）和個人資料中的性別、年齡、身高、體重送給 Google Gemini，畫出體型相近的虛構模特兒穿上這套衣服；**不傳本人照片**。每人每天 3 次、全站每天 20 次（生成失敗不扣次數），同一套生成過重看不扣次數。每張結果自動存到手機相簿（Pictures/LifeAdmin，Android 10 以上），並記錄在 APP 的「🖼 AI 穿搭紀錄」（依帳號存在本機，保留到自行刪除，可看當時穿了哪幾件、再存到相簿或刪除）。需在伺服器設定 `ai.gemini_api_key`（或環境變數 `GEMINI_API_KEY`）才會啟用，每張約 US$0.04 |
+| 21 | VIP 會員 | 設定 →「會員等級」或穿搭頁申請 VIP（可填說明），由管理員用 `cmd/admin` 審核；可設定到期天數或永久 |
+| 22 | 刪除帳號 | 設定頁最下方「刪除帳號」：先列出會刪除的資料並勾選「我了解刪除後無法復原」，再輸入密碼確認。伺服器刪除會員、個人資訊、頭像、好友、自己建立的群組、共享物品與照片、私訊、登入紀錄並登出所有裝置；手機上該帳號的物品資料庫與照片也一併清除 |
+| 23 | 服務條款 | 註冊時須勾選同意；設定頁可隨時查看。內容：總則、禁止侵害著作權、禁止散布個人隱私、禁止人身攻擊騷擾霸凌、禁止詐騙及違法商品、上傳內容授權範圍、平台移除違規內容權利、申訴及檢舉流程、帳號刪除。條款改版時（APP `Terms.VERSION` 與伺服器 `currentTermsVersion` 一起 +1），舊版會員開 APP 會被要求重新同意，不同意只能登出 |
+| 24 | 檢舉 / 申訴 | 設定 →「檢舉 / 申訴」：選類型（檢舉 / 申訴）、對象類型、對象、原因（著作權、隱私、騷擾霸凌、詐騙違法、其他）並說明，存入 `reports` 表供後台處理（每人每天 10 次） |
 | 8 | 會員登入、指紋登入（一組）、E-Mail 必填、電話選填 | Argon2id 密碼雜湊 + PoW 防機器人 + 失敗鎖定；指紋金鑰存手機安全硬體，每帳號一組（重新設定會取代舊的）；可修改會員資料與密碼 |
 | 9 | 分享給其他會員、組群組 | 群組類型：家庭 / 親友 / 朋友 / 其他；建立者可加入/移除成員、改名、解散；成員可退出 |
 | 10 | 指定物品分享給群組，存 MySQL，擁有者可隨時停止 | 物品頁「共享到群組」→ 上傳快照（含照片）到 MySQL；可變更群組或停止共享；物品數量變動會自動同步；離線時記下來，連線後補送 |
@@ -95,6 +114,12 @@ copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 | PUT | `/api/v1/me/profile` | 更新個人資料（生日、性別、身高、體重、血型、學歷、職業、自我介紹；只有本人看得到） |
 | PUT / DELETE | `/api/v1/me/avatar` | 上傳（Base64 JPEG/PNG，≤512KB）/ 移除頭像 |
 | GET | `/api/v1/users/{id}/avatar` | 下載頭像（本人、好友、同群組成員才看得到，其餘一律 404） |
+| GET | `/api/v1/outfit/tryon/quota` | AI 模擬穿搭是否啟用、今天剩餘次數 |
+| POST | `/api/v1/outfit/tryon` | 生成 AI 模擬穿搭圖（VIP 限定；1～6 件衣物，回傳 Base64 圖片） |
+| DELETE | `/api/v1/me` | 刪除帳號（body：`password`），永久刪除伺服器上所有資料並登出所有裝置 |
+| POST | `/api/v1/me/vip-request` | 申請 VIP（同時只能有一筆待審） |
+| POST | `/api/v1/me/terms` | 同意目前版本的服務條款 |
+| POST | `/api/v1/reports` | 檢舉 / 申訴 |
 | GET/POST/DELETE | `/api/v1/biometric/credentials…` | 指紋設定 |
 | GET / DELETE | `/api/v1/friends`、`/friends/{id}` | 好友清單 / 刪除 |
 | POST | `/api/v1/friends/invite`、`/friends/invite/accept` | 產生 QR Code / 掃描加好友 |

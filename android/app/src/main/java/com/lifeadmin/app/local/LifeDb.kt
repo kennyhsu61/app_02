@@ -99,6 +99,7 @@ class LifeDb(context: Context, userId: Long) : SQLiteOpenHelper(context, "life_$
         )
         // 已送出的通知（避免重複通知）
         db.execSQL("CREATE TABLE notify_log (key TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+        createTryOnHistory(db)
         seedCategories(db)
     }
 
@@ -111,6 +112,20 @@ class LifeDb(context: Context, userId: Long) : SQLiteOpenHelper(context, "life_$
             db.execSQL("ALTER TABLE usage_logs ADD COLUMN actor TEXT NOT NULL DEFAULT ''")
             createBatches(db)
         }
+        if (oldVersion < 4) createTryOnHistory(db)
+    }
+
+    /** AI 模擬穿搭紀錄：圖片檔在 filesDir/tryon/；combo_key = 衣物組合 + 身形資料的雜湊（同一組重看不扣次數） */
+    private fun createTryOnHistory(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE tryon_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                combo_key TEXT NOT NULL,
+                file TEXT NOT NULL,
+                items TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL)"""
+        )
+        db.execSQL("CREATE INDEX idx_tryon_key ON tryon_history (combo_key, id)")
     }
 
     /** 庫存批次（同一物品分次購買、不同有效期限） */
@@ -152,6 +167,6 @@ class LifeDb(context: Context, userId: Long) : SQLiteOpenHelper(context, "life_$
     }
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }

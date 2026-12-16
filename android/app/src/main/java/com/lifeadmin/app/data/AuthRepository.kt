@@ -42,7 +42,8 @@ class AuthRepository(
             register(
                 CredentialsReq(
                     account.trim().lowercase(), password, deviceId, pow, sol,
-                    email = email.trim(), phone = phone.trim(), nickname = nickname.trim()
+                    email = email.trim(), phone = phone.trim(), nickname = nickname.trim(),
+                    termsVersion = com.lifeadmin.app.ui.Terms.VERSION
                 )
             )
         }
@@ -186,6 +187,31 @@ class AuthRepository(
 
     suspend fun changePassword(old: String, new: String) {
         api.call { changePassword(ChangePasswordReq(old, new)) }
+    }
+
+    // ---------- VIP / 服務條款 / 檢舉 ----------
+
+    suspend fun requestVip(note: String) {
+        api.call { vipRequest(VipRequestReq(note.trim())) }
+        runCatching { me() }
+    }
+
+    suspend fun acceptTerms(version: Int) {
+        api.call { acceptTerms(TermsReq(version)) }
+        MeState.me.value = MeState.me.value?.copy(termsVersion = version)
+    }
+
+    suspend fun report(req: ReportReq) {
+        api.call { report(req) }
+    }
+
+    /** 永久刪除帳號（伺服器端）；成功後清除這支手機上的登入狀態與指紋設定 */
+    suspend fun deleteAccount(password: String) {
+        api.call { deleteMe(DeleteMeReq(password)) }
+        currentCredential()?.let { removeLocal(it) }
+        if (rememberedAccount == tokens.account) rememberedAccount = null
+        tokens.clear()
+        MeState.clear()
     }
 
     suspend fun logout() {

@@ -67,3 +67,13 @@ social:
   max_shared_items: 2000
   max_photo_kb: 1024            # 共享物品照片上限（APP 會先壓縮）
   messages_per_user_min: 60
+
+ai:
+  # AI 模擬穿搭（Google Gemini 圖片模型，每張約 US$0.04）。留空 = 功能關閉
+  # 建議改用環境變數 GEMINI_API_KEY，不要把金鑰寫進檔案
+  gemini_api_key: ""
+  gemini_model: gemini-3.1-flash-image
+  gemini_endpoint: https://generativelanguage.googleapis.com/v1beta
+  tryon_per_user_day: 3         # 每人每天可生成張數
+  tryon_global_day: 20          # 全站每天上限，防止意外帳單
+  tryon_timeout_sec: 90

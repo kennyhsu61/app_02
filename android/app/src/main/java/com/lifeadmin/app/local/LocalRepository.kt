@@ -24,6 +24,16 @@ class LocalRepository(context: Context, val userId: Long) {
 
     fun close() = helper.close()
 
+    /** 這個帳號的物品用到的所有照片檔名（刪除帳號時一併刪除） */
+    suspend fun allPhotoNames(): List<String> = io {
+        val out = mutableListOf<String>()
+        db.rawQuery("SELECT photo, storage_photo FROM items", null).use { c ->
+            while (c.moveToNext()) for (i in 0..1) c.getString(i)?.takeIf { it.isNotBlank() }?.let(out::add)
+        }
+        db.rawQuery("SELECT file FROM tryon_history", null).use { c -> while (c.moveToNext()) out.add("tryon:" + c.getString(0)) }
+        out
+    }
+
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
     // ---------- 細類別 ----------
@@ -480,6 +490,32 @@ class LocalRepository(context: Context, val userId: Long) {
         }
         db.rawQuery(sql, null).use { c -> c.map(::readItem) }
     }
+
+    // ---------- AI 模擬穿搭紀錄 ----------
+
+    private fun tryOnFrom(c: android.database.Cursor) =
+        TryOnRecord(c.getLong(0), c.getString(1), c.getString(2), c.getString(3).split('\n').filter { it.isNotBlank() }, c.getLong(4))
+
+    suspend fun tryOnHistory(): List<TryOnRecord> = io {
+        db.rawQuery("SELECT id, combo_key, file, items, created_at FROM tryon_history ORDER BY id DESC", null).use { c ->
+            generateSequence { if (c.moveToNext()) tryOnFrom(c) else null }.toList()
+        }
+    }
+
+    /** 同一組衣物最近一次的結果 */
+    suspend fun latestTryOn(key: String): TryOnRecord? = io {
+        db.rawQuery("SELECT id, combo_key, file, items, created_at FROM tryon_history WHERE combo_key = ? ORDER BY id DESC LIMIT 1", arrayOf(key))
+            .use { c -> if (c.moveToFirst()) tryOnFrom(c) else null }
+    }
+
+    suspend fun addTryOn(key: String, file: String, items: List<String>): Long = io {
+        val cv = ContentValues().apply {
+            put("combo_key", key); put("file", file); put("items", items.joinToString("\n")); put("created_at", System.currentTimeMillis())
+        }
+        db.insert("tryon_history", null, cv).also { changed() }
+    }
+
+    suspend fun deleteTryOn(id: Long) = io { db.delete("tryon_history", "id = ?", arrayOf(id.toString())); changed() }
 
     suspend fun outfits(): List<Outfit> = io {
         db.rawQuery("SELECT id, name, hat, outer_item, top, bottom, shoes, created_at FROM outfits ORDER BY id DESC", null).use { c ->

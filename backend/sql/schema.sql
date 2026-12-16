@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS users (
   register_ip    VARCHAR(45)     NOT NULL DEFAULT '',
   last_login_at  DATETIME(3)     NULL,
   last_login_ip  VARCHAR(45)     NOT NULL DEFAULT '',
+  vip_until      DATETIME(3)     NULL COMMENT 'VIP 到期時間（NULL = 非 VIP）',
+  terms_version  INT             NOT NULL DEFAULT 0 COMMENT '已同意的服務條款版本',
+  terms_at       DATETIME(3)     NULL COMMENT '同意服務條款的時間',
   created_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
@@ -259,3 +262,40 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   PRIMARY KEY (user_id),
   CONSTRAINT fk_profile_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='會員個人資料';
+
+-- ----------------------------------------------------------
+-- VIP 申請（後台審核）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS vip_requests (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id      BIGINT UNSIGNED NOT NULL,
+  note         VARCHAR(200)    NOT NULL DEFAULT '' COMMENT '申請說明',
+  status       VARCHAR(10)     NOT NULL DEFAULT 'pending' COMMENT 'pending / approved / rejected',
+  review_note  VARCHAR(200)    NOT NULL DEFAULT '',
+  created_at   DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  reviewed_at  DATETIME(3)     NULL,
+  PRIMARY KEY (id),
+  KEY idx_status_time (status, created_at),
+  KEY idx_user (user_id, created_at),
+  CONSTRAINT fk_vip_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='VIP 申請';
+
+-- ----------------------------------------------------------
+-- 檢舉 / 申訴（後台處理）
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS reports (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  reporter_id  BIGINT UNSIGNED NOT NULL,
+  kind         VARCHAR(10)     NOT NULL COMMENT 'report = 檢舉 / appeal = 申訴',
+  target_type  VARCHAR(10)     NOT NULL COMMENT 'user / message / share / group / other',
+  target       VARCHAR(100)    NOT NULL DEFAULT '' COMMENT '對象（帳號、群組名稱、物品名稱…）',
+  reason       VARCHAR(16)     NOT NULL COMMENT 'copyright / privacy / harass / fraud / other',
+  detail       VARCHAR(1000)   NOT NULL DEFAULT '',
+  status       VARCHAR(10)     NOT NULL DEFAULT 'pending' COMMENT 'pending / resolved / rejected',
+  created_at   DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  handled_at   DATETIME(3)     NULL,
+  PRIMARY KEY (id),
+  KEY idx_status_time (status, created_at),
+  KEY idx_reporter (reporter_id, created_at),
+  CONSTRAINT fk_rep_user FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='檢舉與申訴';

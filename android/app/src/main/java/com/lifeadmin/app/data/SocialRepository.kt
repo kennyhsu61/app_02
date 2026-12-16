@@ -24,6 +24,26 @@ class SocialRepository(
     fun sharePhotoUrl(id: Long) = "${api.baseUrl}api/v1/shares/$id/photo"
     fun avatarUrl(userId: Long) = "${api.baseUrl}api/v1/users/$userId/avatar"
 
+    // ---------- AI 模擬穿搭 ----------
+
+    suspend fun tryOnQuota(): TryOnQuota = api.require { tryOnQuota() }
+
+    /**
+     * 送出選好的衣物（有照片送照片，沒照片只送文字描述），回傳生成的圖片與今天剩餘次數。
+     * 不會傳送使用者本人照片；身高體重等由伺服器從個人資料讀取。
+     */
+    suspend fun tryOn(items: List<Pair<String, Item>>): Pair<ByteArray, Int> {
+        val req = TryOnReq(items.map { (slot, item) ->
+            TryOnItem(
+                slot = slot,
+                desc = listOf(item.sub, item.title).filter { it.isNotBlank() }.distinct().joinToString(" ").take(60),
+                photo = photos.base64ForUpload(item.photo, maxKB = 350, maxSide = 768)
+            )
+        })
+        val resp = api.require { tryOn(req) }
+        return android.util.Base64.decode(resp.image, android.util.Base64.DEFAULT) to resp.remaining
+    }
+
     // ---------- 好友 ----------
 
     suspend fun friends(): List<Friend> = api.require { friends() }.items

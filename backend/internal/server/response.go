@@ -46,6 +46,7 @@ const (
 	CodeAccountLocked      = 40301
 	CodeCredentialLocked   = 40302
 	CodeForbidden          = 40310
+	CodeVIPRequired        = 40320
 	CodeNotFound           = 40400
 	CodeCredentialInvalid  = 40401
 	CodeAccountExists      = 40900

@@ -27,7 +27,8 @@ data class CredentialsReq(
     @SerializedName("pow_solution") val powSolution: String,
     val email: String? = null,
     val phone: String? = null,
-    val nickname: String? = null
+    val nickname: String? = null,
+    @SerializedName("terms_version") val termsVersion: Int? = null
 )
 
 data class UserInfo(val id: Long, val account: String, val nickname: String? = null)
@@ -52,7 +53,29 @@ data class Me(
     val phone: String,
     val nickname: String,
     @SerializedName("created_at") val createdAt: String?,
-    val profile: Profile? = null
+    val profile: Profile? = null,
+    val vip: Boolean = false,
+    @SerializedName("vip_until") val vipUntil: String? = null,
+    @SerializedName("vip_pending") val vipPending: Boolean = false,
+    @SerializedName("terms_version") val termsVersion: Int = 0,
+    @SerializedName("terms_current") val termsCurrent: Int = 0
+) {
+    /** VIP 到期日（yyyy-MM-dd）；2099 年以後視為永久 → null */
+    val vipUntilDate: String? get() = vipUntil?.take(10)?.takeIf { it < "2099" }
+}
+
+data class VipRequestReq(val note: String)
+data class TermsReq(val version: Int)
+data class DeleteMeReq(val password: String)
+
+/** 檢舉 / 申訴：kind = report / appeal；targetType = user / message / share / group / other；
+ *  reason = copyright / privacy / harass / fraud / other */
+data class ReportReq(
+    val kind: String,
+    @SerializedName("target_type") val targetType: String,
+    val target: String,
+    val reason: String,
+    val detail: String
 )
 
 /** 個人資料（只有本人看得到）；avatarAt = 頭像更新時間（0 = 沒有頭像） */
@@ -71,6 +94,12 @@ data class Profile(
 data class AvatarReq(val photo: String)
 
 data class AvatarResp(@SerializedName("avatar_at") val avatarAt: Long)
+
+/** AI 模擬穿搭：slot = HAT/OUTER/TOP/BOTTOM/SHOES；photo 為 Base64 JPEG，可省略 */
+data class TryOnItem(val slot: String, val desc: String, val photo: String? = null)
+data class TryOnReq(val items: List<TryOnItem>)
+data class TryOnResp(val image: String, val mime: String, val remaining: Int)
+data class TryOnQuota(val enabled: Boolean, val vip: Boolean = false, val limit: Int, val remaining: Int)
 
 data class UpdateMeReq(val email: String? = null, val phone: String? = null, val nickname: String? = null)
 

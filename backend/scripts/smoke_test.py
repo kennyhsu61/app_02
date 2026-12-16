@@ -3,7 +3,7 @@
 用法：python scripts/smoke_test.py [http://127.0.0.1:8081]
 （只用標準函式庫；會在 MySQL 建立 2 個測試帳號 t_xxxxxx_a / t_xxxxxx_b）
 """
-import base64, hashlib, json, random, string, sys, urllib.request, urllib.error, uuid
+import base64, hashlib, json, os, random, string, subprocess, sys, urllib.request, urllib.error, uuid
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8081").rstrip("/")
 
@@ -48,7 +48,7 @@ def register(acct, email):
     r = call("POST", "/api/v1/auth/register", {
         "account": acct, "password": "Passw0rd123", "email": email, "phone": "0912-345678",
         "nickname": acct[-1].upper() + "君", "device_id": str(uuid.uuid4()),
-        "pow_id": ch["challenge_id"], "pow_solution": sol})
+        "pow_id": ch["challenge_id"], "pow_solution": sol, "terms_version": 1})
     assert r["code"] == 0, r
     return r["data"]["access_token"], r["data"]["user"]["id"]
 
@@ -68,12 +68,17 @@ print("registered", ida, idb)
 dup = call("POST", "/api/v1/auth/pow-challenge", {"purpose": "register", "account": f"t_{tag}_c"})["data"]
 r = call("POST", "/api/v1/auth/register", {"account": f"t_{tag}_c", "password": "Passw0rd123", "email": f"t_{tag}_a@example.com",
                                            "device_id": str(uuid.uuid4()), "pow_id": dup["challenge_id"],
-                                           "pow_solution": solve(dup["nonce"], dup["difficulty"])})
+                                           "pow_solution": solve(dup["nonce"], dup["difficulty"]), "terms_version": 1})
 assert r["code"] == 40902, r
 print("  OK duplicate email rejected")
+r = call("POST", "/api/v1/auth/register", {"account": f"t_{tag}_d", "password": "Passw0rd123", "email": f"t_{tag}_d@example.com",
+                                           "device_id": str(uuid.uuid4()), "pow_id": "x", "pow_solution": "0"})
+assert r["code"] == 40000 and "服務條款" in r["message"], r
+print("  OK register without accepting terms rejected")
 
 me = ok(call("GET", "/api/v1/me", token=ta), "me")
 assert me["email"] == f"t_{tag}_a@example.com" and me["phone"] == "0912-345678"
+assert me["terms_version"] == me["terms_current"] == 1 and me["vip"] is False and me["vip_pending"] is False, me
 ok(call("PATCH", "/api/v1/me", {"phone": ""}, token=ta), "update me")
 
 inv = ok(call("POST", "/api/v1/friends/invite", {}, token=ta), "create invite")
@@ -188,6 +193,52 @@ print("  OK non-friend cannot see avatar")
 ok(call("DELETE", "/api/v1/me/avatar", token=ta), "delete avatar")
 assert call("GET", f"/api/v1/users/{ida}/avatar", token=ta)["code"] == 40400
 print("  OK avatar removed")
+q = ok(call("GET", "/api/v1/outfit/tryon/quota", token=ta), "tryon quota")
+assert q["limit"] >= 1 and q["vip"] is False, q
+bad = call("POST", "/api/v1/outfit/tryon", {"items": []}, token=ta)["code"]
+if q["enabled"]:
+    assert bad == 40000, bad
+    assert call("POST", "/api/v1/outfit/tryon", {"items": [{"slot": "XX", "desc": "a"}]}, token=ta)["code"] == 40000
+    print("  OK tryon enabled, invalid input rejected (no real generation in smoke test)")
+else:
+    assert bad == 50300, bad
+    print("  OK tryon disabled without API key")
+
+# ---- VIP 申請 → 管理工具核准 ----
+ok(call("POST", "/api/v1/me/vip-request", {"note": "想用 AI 穿搭"}, token=ta), "vip request")
+assert call("POST", "/api/v1/me/vip-request", {"note": "again"}, token=ta)["code"] == 40000
+assert ok(call("GET", "/api/v1/me", token=ta), "me pending")["vip_pending"] is True
+here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+out = subprocess.run(["go", "run", "./cmd/admin", "-config", "config.yaml", "vip-approve", f"t_{tag}_a", "30"],
+                     cwd=here, capture_output=True, text=True, encoding="utf-8")
+assert out.returncode == 0, out.stderr
+me = ok(call("GET", "/api/v1/me", token=ta), "me after approve")
+assert me["vip"] is True and me["vip_pending"] is False and me["vip_until"], me
+assert ok(call("GET", "/api/v1/outfit/tryon/quota", token=ta), "quota vip")["vip"] is True
+print("  OK VIP approved by admin tool")
+
+# ---- 服務條款 / 檢舉 ----
+ok(call("POST", "/api/v1/me/terms", {"version": 1}, token=ta), "accept terms")
+assert call("POST", "/api/v1/me/terms", {"version": 99}, token=ta)["code"] == 40000
+ok(call("POST", "/api/v1/reports", {"kind": "report", "target_type": "user", "target": f"t_{tag}_b",
+                                     "reason": "harass", "detail": "測試檢舉內容"}, token=ta), "report")
+assert call("POST", "/api/v1/reports", {"kind": "report", "target_type": "user", "target": "x",
+                                         "reason": "bogus", "detail": "測試檢舉內容"}, token=ta)["code"] == 40000
+assert call("POST", "/api/v1/reports", {"kind": "appeal", "target_type": "other", "target": "",
+                                         "reason": "other", "detail": "短"}, token=ta)["code"] == 40000
+print("  OK invalid reports rejected")
+
+# ---- 刪除帳號（B）----
+assert call("DELETE", "/api/v1/me", {"password": "WrongPass999"}, token=tb)["code"] == 40106
+print("  OK delete account wrong password rejected")
+ok(call("DELETE", "/api/v1/me", {"password": "Passw0rd123"}, token=tb), "delete account")
+assert call("GET", "/api/v1/me", token=tb)["code"] == 40103
+fr = ok(call("GET", "/api/v1/friends", token=ta), "friends after delete")
+assert all(f["id"] != idb for f in fr["items"]), fr
+assert call("GET", f"/api/v1/messages?conv=u:{min(ida, idb)}:{max(ida, idb)}", token=ta).get("code") != 0 or \
+    not ok(call("GET", f"/api/v1/messages?conv=u:{min(ida, idb)}:{max(ida, idb)}", token=ta), "dm gone").get("items")
+print("  OK deleted account: session revoked, friendship and DMs removed")
+
 ok(call("POST", "/api/v1/auth/logout", {}, token=ta), "logout")
 assert call("GET", "/api/v1/me", token=ta)["code"] == 40103
 print("ALL PASSED")

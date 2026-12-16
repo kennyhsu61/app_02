@@ -102,6 +102,12 @@ class ApiClient(
 
     /** 已帶登入 Token 的 HTTP Client（Coil 讀取共享物品照片也用這個） */
     val authedHttp: OkHttpClient = baseHttp.newBuilder()
+        // AI 模擬穿搭生成圖片需要較久
+        .addInterceptor { chain ->
+            if (chain.request().url.encodedPath.endsWith("/outfit/tryon"))
+                chain.withReadTimeout(120, TimeUnit.SECONDS).withWriteTimeout(60, TimeUnit.SECONDS).proceed(chain.request())
+            else chain.proceed(chain.request())
+        }
         .addInterceptor(authInterceptor)
         .authenticator(tokenAuthenticator)
         .build()

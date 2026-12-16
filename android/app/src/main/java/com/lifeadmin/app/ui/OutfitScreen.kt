@@ -51,10 +51,23 @@ fun OutfitScreen(nav: NavHostController) {
     var withOuter by rememberSaveable { mutableStateOf(false) }
     var saveDialog by remember { mutableStateOf(false) }
     var deleteOutfit by remember { mutableStateOf<Outfit?>(null) }
+    // AI 模擬穿搭
+    var quota by remember { mutableStateOf<com.lifeadmin.app.data.model.TryOnQuota?>(null) }
+    var askConsent by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
+    var tryOnResult by remember { mutableStateOf<TryOnShown?>(null) }
+    var vipDialog by remember { mutableStateOf(false) }
+    var tryOnCount by remember { mutableIntStateOf(0) }
+    val tryOnPrefs = remember { context.getSharedPreferences("tryon", android.content.Context.MODE_PRIVATE) }
+    LaunchedEffect(Unit) {
+        quota = runCatching { app.social.tryOnQuota() }.getOrNull()
+        if (com.lifeadmin.app.data.MeState.me.value == null) runCatching { app.auth.me() }
+    }
 
     LaunchedEffect(changes) {
         bySlot = OutfitSlot.entries.associateWith { local.itemsForSlot(it) }
         outfits = local.outfits()
+        tryOnCount = local.tryOnHistory().size
     }
     val data = bySlot ?: run { Loading(); return }
     if (data.values.all { it.isEmpty() }) {
@@ -75,6 +88,55 @@ fun OutfitScreen(nav: NavHostController) {
     }
     fun current(slot: OutfitSlot): Item? = data[slot].orEmpty().getOrNull(pagers.getValue(slot).currentPage)
 
+    // ---- AI 模擬穿搭 ----
+    fun selection() = visible.mapNotNull { s -> current(s)?.let { s.name to it } }
+    fun tryOnKey(sel: List<Pair<String, Item>>): String {
+        val p = com.lifeadmin.app.data.MeState.me.value?.profile
+        val raw = sel.joinToString("|") { (s, i) -> "$s:${i.id}:${i.photo}:${i.sub}:${i.title}" } +
+            "#${p?.gender}:${p?.heightCm}:${p?.weightKg}:${p?.birthday}"
+        return java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray())
+            .joinToString("") { "%02x".format(it) }.take(32)
+    }
+    fun generate() {
+        val sel = selection()
+        if (sel.isEmpty()) return
+        val key = tryOnKey(sel)
+        generating = true
+        scope.launch {
+            runCatching { app.social.tryOn(sel) }
+                .onSuccess { (bytes, remaining) ->
+                    quota = quota?.copy(remaining = remaining)
+                    val name = app.photos.saveTryOn(bytes)
+                    local.addTryOn(key, name, sel.map { (s, i) -> "${OutfitSlot.valueOf(s).label}：${i.title.ifBlank { i.sub }}" })
+                    val f = app.photos.tryOnFile(name) ?: return@onSuccess
+                    // 自動存一份到手機相簿（Android 10 以上不需權限）
+                    val inGallery = android.os.Build.VERSION.SDK_INT >= 29 && app.photos.exportToGallery(f)
+                    tryOnResult = TryOnShown(f, System.currentTimeMillis(), inGallery)
+                }
+                .onFailure { e ->
+                    friendlyError(e)?.let(context::toast)
+                    quota = runCatching { app.social.tryOnQuota() }.getOrNull() ?: quota
+                }
+            generating = false
+        }
+    }
+    fun startTryOn() {
+        val q = quota
+        when {
+            q != null && !q.vip -> vipDialog = true
+            q != null && !q.enabled -> context.toast(tr("AI 模擬穿搭尚未啟用"))
+            !tryOnPrefs.getBoolean("consent", false) -> askConsent = true
+            else -> {
+                scope.launch {
+                    // 同一組衣物生成過：直接顯示上次的結果，不扣次數
+                    val cached = local.latestTryOn(tryOnKey(selection()))?.let { app.photos.tryOnFile(it.file) }
+                    if (cached != null) tryOnResult = TryOnShown(cached, cached.lastModified())
+                    else if (q != null && q.remaining <= 0) context.toast(tr("今天的 AI 模擬穿搭次數已用完，明天再試"))
+                    else generate()
+                }
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (data[OutfitSlot.HAT].orEmpty().isNotEmpty()) FilterChip(withHat, { withHat = !withHat }, label = { Text(tr("🧢 帽子")) })
@@ -100,6 +162,21 @@ fun OutfitScreen(nav: NavHostController) {
                 scope.launch { local.wear(ids); context.toast(tr("已記錄今天穿的 {0} 件", ids.size)) }
             }, modifier = Modifier.weight(1f)) { Text(tr("今天穿這套")) }
             OutlinedButton(onClick = { saveDialog = true }, modifier = Modifier.weight(1f)) { Text(tr("儲存搭配")) }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        FilledTonalButton(onClick = ::startTryOn, enabled = !generating, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                when {
+                    quota == null -> tr("✨ AI 模擬穿搭")
+                    quota?.vip == false -> tr("👑 AI 模擬穿搭（VIP 專屬）")
+                    quota?.enabled == false -> tr("✨ AI 模擬穿搭（尚未啟用）")
+                    else -> tr("✨ AI 模擬穿搭（今天剩 {0} 次）", quota?.remaining ?: 0)
+                }
+            )
+        }
+        if (tryOnCount > 0) TextButton(onClick = { nav.navigate(Routes.TRYON_HISTORY) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(tr("🖼 AI 穿搭紀錄（{0} 張）", tryOnCount))
         }
 
         if (outfits.isNotEmpty()) {
@@ -153,6 +230,74 @@ fun OutfitScreen(nav: NavHostController) {
             dismissButton = { TextButton(onClick = { saveDialog = false }) { Text(tr("取消")) } }
         )
     }
+    if (vipDialog) VipDialog {
+        vipDialog = false
+        scope.launch { quota = runCatching { app.social.tryOnQuota() }.getOrNull() ?: quota }
+    }
+    if (askConsent) {
+        val p = com.lifeadmin.app.data.MeState.me.value?.profile
+        val missing = p == null || p.heightCm == null || p.weightKg == null || p.gender.isNullOrBlank()
+        AlertDialog(
+            onDismissRequest = { askConsent = false },
+            title = { Text(tr("AI 模擬穿搭")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr("AI 會畫出一位和你體型相近的虛構模特兒，穿上目前選的這套衣服，讓你看大概的搭配效果。"))
+                    Text(tr("會傳送給 Google Gemini 的資料：\n• 個人資料中的性別、年齡、身高、體重\n• 選中衣物的照片與名稱\n\n不會傳送你本人的照片、姓名或帳號。"), color = TextSoft, fontSize = 13.sp)
+                    Text(tr("每人每天可生成 {0} 次；同一套搭配生成過會保存在手機，再看不會扣次數。", quota?.limit ?: 3), color = TextSoft, fontSize = 13.sp)
+                    if (missing) Text(tr("提示：到「設定 → 編輯個人資訊」填寫性別、身高、體重，結果會更接近你的身形。"), color = Accent, fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askConsent = false
+                    tryOnPrefs.edit().putBoolean("consent", true).apply()
+                    startTryOn()
+                }) { Text(tr("同意並生成")) }
+            },
+            dismissButton = { TextButton(onClick = { askConsent = false }) { Text(tr("取消")) } }
+        )
+    }
+    if (generating) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(tr("AI 生成中…")) },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    CircularProgressIndicator()
+                    Text(tr("大約需要 10～40 秒，請勿離開此頁"))
+                }
+            },
+            confirmButton = {}
+        )
+    }
+    tryOnResult?.let { r ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { tryOnResult = null }) {
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(tr("AI 模擬穿搭"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    AsyncImage(
+                        model = coil.request.ImageRequest.Builder(context).data(r.file)
+                            .memoryCacheKey("${r.file.name}:${r.version}").diskCachePolicy(coil.request.CachePolicy.DISABLED).build(),
+                        contentDescription = tr("AI 模擬穿搭"),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).clip(RoundedCornerShape(12.dp))
+                    )
+                    Text(tr("這是 AI 產生的示意圖，只供參考大概的搭配效果，衣物細節和實際穿起來可能不同。"), color = TextSoft, fontSize = 12.sp)
+                    if (r.inGallery) Text(tr("✔ 已自動存到手機相簿（Pictures/LifeAdmin）"), color = Brand, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { tryOnResult = null; nav.navigate(Routes.TRYON_HISTORY) }, modifier = Modifier.weight(1f)) { Text(tr("全部紀錄")) }
+                        OutlinedButton(onClick = {
+                            val q = quota
+                            if (q != null && q.remaining <= 0) context.toast(tr("今天的 AI 模擬穿搭次數已用完，明天再試"))
+                            else { tryOnResult = null; generate() }
+                        }, modifier = Modifier.weight(1f)) { Text(tr("重新生成")) }
+                    }
+                    TextButton(onClick = { tryOnResult = null }, modifier = Modifier.align(Alignment.End)) { Text(tr("關閉")) }
+                }
+            }
+        }
+    }
     deleteOutfit?.let { o ->
         ConfirmDialog(tr("刪除搭配"), tr("確定刪除「{0}」？（不會刪除衣物）", o.name), tr("刪除"), danger = true, onDismiss = { deleteOutfit = null }) {
             scope.launch { local.deleteOutfit(o.id) }
@@ -201,3 +346,6 @@ private fun SlotRow(slot: OutfitSlot, items: List<Item>, pager: PagerState, heig
 @Composable
 fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+
+/** 顯示中的 AI 穿搭結果；version 用來在重新生成後刷新圖片快取 */
+private data class TryOnShown(val file: java.io.File, val version: Long, val inGallery: Boolean = false)

@@ -184,6 +184,9 @@ data class CalendarEvent(
     val isGroup: Boolean get() = groupId != null
 }
 
+/** AI 模擬穿搭紀錄；items = 每件衣物一行（例：「上衣：白色 T 恤」） */
+data class TryOnRecord(val id: Long, val key: String, val file: String, val items: List<String>, val createdAt: Long)
+
 data class Outfit(
     val id: Long = 0,
     val name: String,

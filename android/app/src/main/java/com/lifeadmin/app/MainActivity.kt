@@ -1,5 +1,8 @@
 package com.lifeadmin.app
 
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.lifeadmin.app.i18n.tr
+import com.lifeadmin.app.ui.toast
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -36,6 +39,9 @@ object Routes {
     const val SETTINGS = "settings"
     const val PROFILE = "profile"
     const val RECORDS = "records"
+    const val TERMS = "terms"
+    const val REPORT = "report"
+    const val TRYON_HISTORY = "tryon_history"
 
     fun main(tab: Int = 0) = "main?tab=$tab"
     fun itemEdit(id: Long = 0, main: String = "") = "item_edit?id=$id&main=$main"
@@ -124,7 +130,7 @@ fun AppNav() {
     NavHost(nav, startDestination = start) {
         composable(Routes.LOGIN) { LoginScreen(onLoggedIn = toMain, onRegister = { nav.navigate(Routes.REGISTER) }) }
         composable(Routes.REGISTER) {
-            RegisterScreen(onBack = { nav.popBackStack() }, onRegistered = { reset(Routes.ONBOARD_FP) })
+            RegisterScreen(onBack = { nav.popBackStack() }, onRegistered = { reset(Routes.ONBOARD_FP) }, onTerms = { nav.navigate(Routes.TERMS) })
         }
         composable(Routes.ONBOARD_FP) { FingerprintOnboarding(onDone = toMain) }
         composable(Routes.LOCK) {
@@ -184,10 +190,23 @@ fun AppNav() {
         ) { e ->
             SharedItemsScreen(groupId = e.arguments?.getLong("group") ?: 0L, title = e.arguments?.getString("title").orEmpty(), onBack = { nav.popBackStack() })
         }
-        composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }, onLogout = logout, onProfile = { nav.navigate(Routes.PROFILE) }) }
+        composable(Routes.SETTINGS) {
+            val ctx = LocalContext.current
+            SettingsScreen(
+                onBack = { nav.popBackStack() }, onLogout = logout, onProfile = { nav.navigate(Routes.PROFILE) },
+                onTerms = { nav.navigate(Routes.TERMS) }, onReport = { nav.navigate(Routes.REPORT) },
+                onAccountDeleted = { ctx.toast(tr("帳號已刪除")); reset(Routes.LOGIN) }
+            )
+        }
+        composable(Routes.TRYON_HISTORY) { TryOnHistoryScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.TERMS) { TermsScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.REPORT) { ReportScreen(onBack = { nav.popBackStack() }, onTerms = { nav.navigate(Routes.TERMS) }) }
         composable(Routes.PROFILE) { ProfileScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.RECORDS) { RecordsScreen(onBack = { nav.popBackStack() }, onOpenItem = { nav.navigate(Routes.item(it)) }) }
     }
+    // 既有會員需同意新版服務條款（只在主畫面檢查）
+    val entry by nav.currentBackStackEntryAsState()
+    if (!locked && entry?.destination?.route == Routes.MAIN) TermsGate(onLogout = logout)
     // 自動上鎖：蓋在目前畫面上（解鎖後回到原本的畫面，編輯中的資料不會遺失）
     if (locked) {
         androidx.activity.compose.BackHandler { /* 上鎖時不能返回到底下的畫面 */ }

@@ -40,6 +40,24 @@ interface ApiService {
     @DELETE("api/v1/me/avatar")
     suspend fun deleteAvatar(): Response<ApiResponse<Any>>
 
+    @HTTP(method = "DELETE", path = "api/v1/me", hasBody = true)
+    suspend fun deleteMe(@Body req: DeleteMeReq): Response<ApiResponse<Any>>
+
+    @POST("api/v1/me/vip-request")
+    suspend fun vipRequest(@Body req: VipRequestReq): Response<ApiResponse<Any>>
+
+    @POST("api/v1/me/terms")
+    suspend fun acceptTerms(@Body req: TermsReq): Response<ApiResponse<Any>>
+
+    @POST("api/v1/reports")
+    suspend fun report(@Body req: ReportReq): Response<ApiResponse<Any>>
+
+    @GET("api/v1/outfit/tryon/quota")
+    suspend fun tryOnQuota(): Response<ApiResponse<TryOnQuota>>
+
+    @POST("api/v1/outfit/tryon")
+    suspend fun tryOn(@Body req: TryOnReq): Response<ApiResponse<TryOnResp>>
+
     @POST("api/v1/me/password")
     suspend fun changePassword(@Body req: ChangePasswordReq): Response<ApiResponse<Any>>
 

@@ -14,6 +14,7 @@ type Config struct {
 	Redis    RedisConfig    `yaml:"redis"`
 	Security SecurityConfig `yaml:"security"`
 	Social   SocialConfig   `yaml:"social"`
+	AI       AIConfig       `yaml:"ai"`
 }
 
 type ServerConfig struct {
@@ -93,6 +94,16 @@ type SocialConfig struct {
 	MessagesPerUserMin int `yaml:"messages_per_user_min"` // 每人每分鐘可發訊息數
 }
 
+// AIConfig AI 模擬穿搭（Google Gemini 圖片模型）。GeminiAPIKey 空白 = 功能關閉
+type AIConfig struct {
+	GeminiAPIKey    string `yaml:"gemini_api_key"`
+	GeminiModel     string `yaml:"gemini_model"`
+	GeminiEndpoint  string `yaml:"gemini_endpoint"`
+	TryOnPerUserDay int    `yaml:"tryon_per_user_day"` // 每人每天可生成張數
+	TryOnGlobalDay  int    `yaml:"tryon_global_day"`   // 全站每天上限（防止意外帳單）
+	TryOnTimeoutSec int    `yaml:"tryon_timeout_sec"`
+}
+
 func defaults() *Config {
 	c := &Config{}
 	c.Server = ServerConfig{Addr: ":8081", ReadTimeoutSec: 15, WriteTimeoutSec: 20, UploadDir: "uploads"}
@@ -111,11 +122,15 @@ func defaults() *Config {
 		InviteTTLMin: 10, MaxFriends: 500, MaxGroupsOwned: 30, MaxGroupMembers: 50,
 		MaxSharedItems: 2000, MaxPhotoKB: 1024, MessagesPerUserMin: 60,
 	}
+	c.AI = AIConfig{
+		GeminiModel: "gemini-3.1-flash-image", GeminiEndpoint: "https://generativelanguage.googleapis.com/v1beta",
+		TryOnPerUserDay: 3, TryOnGlobalDay: 20, TryOnTimeoutSec: 90,
+	}
 	return c
 }
 
 // Load reads the YAML config. Secrets can be overridden by env vars:
-// MYSQL_PASSWORD, REDIS_PASSWORD, JWT_SECRET.
+// MYSQL_PASSWORD, REDIS_PASSWORD, JWT_SECRET, GEMINI_API_KEY.
 func Load(path string) (*Config, error) {
 	c := defaults()
 	b, err := os.ReadFile(path)
@@ -133,6 +148,9 @@ func Load(path string) (*Config, error) {
 	}
 	if v := os.Getenv("JWT_SECRET"); v != "" {
 		c.Security.JWTSecret = v
+	}
+	if v := os.Getenv("GEMINI_API_KEY"); v != "" {
+		c.AI.GeminiAPIKey = v
 	}
 	if len(c.Security.JWTSecret) < 32 || c.Security.JWTSecret == "CHANGE_ME" {
 		return nil, errors.New("security.jwt_secret 必須設定為至少 32 字元的隨機字串")

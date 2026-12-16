@@ -168,6 +168,8 @@ type credentialsReq struct {
 	DeviceID    string `json:"device_id"`
 	PowID       string `json:"pow_id"`
 	PowSolution string `json:"pow_solution"`
+	// 註冊時同意的服務條款版本（必須是目前版本）
+	TermsVersion int `json:"terms_version,omitempty"`
 }
 
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
@@ -209,6 +211,10 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, badRequest("暱稱最多 20 個字"))
 		return
 	}
+	if req.TermsVersion != currentTermsVersion {
+		s.fail(w, badRequest("請先閱讀並同意服務條款"))
+		return
+	}
 	if !s.consumePow(ctx, req.PowID, req.PowSolution, "register", acct) {
 		s.fail(w, errPowInvalid)
 		return
@@ -219,8 +225,9 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO users (account, password_hash, email, phone, nickname, register_ip) VALUES (?, ?, ?, ?, ?, ?)`,
-		acct, hash, email, phone, nick, ip)
+		`INSERT INTO users (account, password_hash, email, phone, nickname, register_ip, terms_version, terms_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, NOW(3))`,
+		acct, hash, email, phone, nick, ip, currentTermsVersion)
 	if e, dup := duplicateKey(err); dup {
 		if strings.Contains(e, "uk_email") {
 			s.fail(w, apiError{http.StatusConflict, CodeEmailExists, "此 E-Mail 已被註冊", 0})
@@ -509,16 +516,29 @@ type meDTO struct {
 	CreatedAt   time.Time   `json:"created_at"`
 	LastLoginAt *time.Time  `json:"last_login_at"`
 	Profile     *profileDTO `json:"profile"`
+	VIP         bool        `json:"vip"`
+	VIPUntil    *time.Time  `json:"vip_until"`
+	VIPPending  bool        `json:"vip_pending"` // 已申請、等待審核
+	// 已同意的條款版本 / 目前版本；前者較小時 APP 會請會員重新同意
+	TermsVersion int `json:"terms_version"`
+	TermsCurrent int `json:"terms_current"`
 }
 
 func (s *Server) loadMe(ctx context.Context, uid int64) (*meDTO, error) {
 	m := &meDTO{ID: uid}
-	var ll sql.NullTime
+	var ll, vu sql.NullTime
 	err := s.db.QueryRowContext(ctx,
-		`SELECT account, email, phone, nickname, created_at, last_login_at FROM users WHERE id = ?`, uid).
-		Scan(&m.Account, &m.Email, &m.Phone, &m.Nickname, &m.CreatedAt, &ll)
+		`SELECT account, email, phone, nickname, created_at, last_login_at, vip_until, terms_version,
+		        EXISTS(SELECT 1 FROM vip_requests WHERE user_id = users.id AND status = 'pending')
+		   FROM users WHERE id = ?`, uid).
+		Scan(&m.Account, &m.Email, &m.Phone, &m.Nickname, &m.CreatedAt, &ll, &vu, &m.TermsVersion, &m.VIPPending)
 	if err != nil {
 		return nil, err
+	}
+	m.TermsCurrent = currentTermsVersion
+	if vu.Valid {
+		m.VIPUntil = &vu.Time
+		m.VIP = vu.Time.After(time.Now())
 	}
 	if ll.Valid {
 		m.LastLoginAt = &ll.Time

@@ -29,7 +29,10 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Unit,
+    onTerms: () -> Unit, onReport: () -> Unit, onAccountDeleted: () -> Unit
+) {
     val app = app()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -38,6 +41,8 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Un
     var editProfile by remember { mutableStateOf(false) }
     var changePw by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var vipDialog by remember { mutableStateOf(false) }
+    var deleteAccount by remember { mutableStateOf(false) }
     var hasFp by remember { mutableStateOf(app.auth.currentCredential() != null) }
     var fpBusy by remember { mutableStateOf(false) }
     var canNotify by remember { mutableStateOf(Notifier.canNotify(context)) }
@@ -65,6 +70,11 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Un
                     }
                     TextButton(onClick = onProfile) { Text(tr("編輯個人資訊")) }
                 }
+            }
+
+            SectionTitle(tr("會員"))
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                ClickRow(tr("會員等級"), vipStatusText(me).ifBlank { tr("點選查看") }, onClick = { vipDialog = true })
             }
 
             SectionTitle(tr("安全"))
@@ -121,6 +131,15 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Un
                 }
             }
 
+            SectionTitle(tr("服務條款與檢舉"))
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column {
+                    ClickRow(tr("服務條款"), tr("版本 {0}，生效日期 {1}", Terms.VERSION, Terms.EFFECTIVE), onClick = onTerms)
+                    HorizontalDivider()
+                    ClickRow(tr("檢舉 / 申訴"), tr("檢舉違規內容或使用者，或對處置結果提出申訴"), onClick = onReport)
+                }
+            }
+
             SectionTitle(tr("關於"))
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(16.dp)) {
@@ -131,12 +150,18 @@ fun SettingsScreen(onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Un
             }
             Spacer(Modifier.height(24.dp))
             OutlinedButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("登出"), color = Danger) }
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = { deleteAccount = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(tr("刪除帳號"), color = Danger, fontSize = 13.sp)
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
 
     if (editProfile) me?.let { m -> ProfileDialog(m, onDismiss = { editProfile = false }) { editProfile = false } }
     if (changePw) ChangePasswordDialog { changePw = false }
+    if (vipDialog) VipDialog { vipDialog = false }
+    if (deleteAccount) DeleteAccountDialog(onDismiss = { deleteAccount = false }, onDeleted = { deleteAccount = false; onAccountDeleted() })
     if (confirmLogout) ConfirmDialog(tr("登出"), tr("確定要登出嗎？（手機上的物品資料會保留，下次登入同帳號即可看到）"), tr("登出"), danger = true,
         onDismiss = { confirmLogout = false }, onConfirm = onLogout)
 }

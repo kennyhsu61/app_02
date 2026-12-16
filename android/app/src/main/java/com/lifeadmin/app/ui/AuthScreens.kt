@@ -179,7 +179,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RegisterScreen(onBack: () -> Unit, onRegistered: () -> Unit) {
+fun RegisterScreen(onBack: () -> Unit, onRegistered: () -> Unit, onTerms: () -> Unit) {
     val repo = app().auth
     val scope = rememberCoroutineScope()
     var account by rememberSaveable { mutableStateOf("") }
@@ -191,12 +191,13 @@ fun RegisterScreen(onBack: () -> Unit, onRegistered: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var agreed by rememberSaveable { mutableStateOf(false) }
 
     val accountOk = accountPattern.matches(account)
     val emailOk = emailPattern.matches(email.trim())
     val phoneOk = phone.isBlank() || phonePattern.matches(phone.trim())
     val pwOk = validPassword(password) && !password.lowercase().contains(account.lowercase().ifBlank { "\u0000" })
-    val canSubmit = accountOk && emailOk && phoneOk && pwOk && password == confirm && nickname.length <= 20
+    val canSubmit = accountOk && emailOk && phoneOk && pwOk && password == confirm && nickname.length <= 20 && agreed
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(tr("註冊會員")) }, navigationIcon = {
@@ -221,7 +222,13 @@ fun RegisterScreen(onBack: () -> Unit, onRegistered: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             PasswordField(confirm, { confirm = it }, tr("再輸入一次密碼 *"))
             if (confirm.isNotEmpty() && confirm != password) Text(tr("兩次密碼不一致"), color = Danger, fontSize = 12.sp)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(agreed, { agreed = it })
+                Text(tr("我已閱讀並同意"))
+                TextButton(onClick = onTerms, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(tr("《服務條款》")) }
+            }
+            Spacer(Modifier.height(4.dp))
             ErrorText(error)
             Spacer(Modifier.height(12.dp))
             LoadingButton(tr("建立帳號"), loading, stage, enabled = canSubmit) {
