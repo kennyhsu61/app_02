@@ -482,6 +482,78 @@ func (s *Server) handleAdminNote(w http.ResponseWriter, r *http.Request) {
 	s.ok(w, nil)
 }
 
+type adminPasswordReq struct {
+	Password string `json:"password"`
+}
+
+// POST /admin/users/{id}/password：管理員重設會員密碼。
+// 會撤銷該會員所有登入（含指紋登入的 session）、解除登入失敗鎖定；
+// 管理員帳號的密碼只有 super 能改。稽核紀錄不含密碼內容。
+func (s *Server) handleAdminSetPassword(w http.ResponseWriter, r *http.Request) {
+	ctx, ad := r.Context(), adminFrom(r.Context())
+	id, ok := pathID(r, "id")
+	var req adminPasswordReq
+	if !ok || decodeJSON(w, r, &req) != nil || len(req.Password) > 64 {
+		s.fail(w, errBadRequest)
+		return
+	}
+	if e := s.rateLimit(ctx, "rl:admin:pw:"+itoa(ad.UserID), 20, time.Hour); e != nil {
+		s.fail(w, *e)
+		return
+	}
+	var acct string
+	if err := s.db.QueryRowContext(ctx, `SELECT account FROM users WHERE id = ?`, id).Scan(&acct); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			s.fail(w, errNotFound)
+			return
+		}
+		s.internal(w, err)
+		return
+	}
+	var isAdmin bool
+	_ = s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM admin_users WHERE user_id = ?)`, id).Scan(&isAdmin)
+	if isAdmin && ad.Role != "super" {
+		s.fail(w, apiError{http.StatusForbidden, CodeForbidden, "只有最高管理員可以修改管理員帳號的密碼", 0})
+		return
+	}
+	if !validatePassword(req.Password) {
+		s.fail(w, apiError{http.StatusBadRequest, CodeInvalidPassword, "密碼需 8~64 碼，且同時包含英文字母與數字", 0})
+		return
+	}
+	if strings.Contains(strings.ToLower(req.Password), acct) {
+		s.fail(w, apiError{http.StatusBadRequest, CodeInvalidPassword, "密碼不可包含帳號", 0})
+		return
+	}
+	nh, err := s.hashPassword(ctx, req.Password)
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	if _, err := s.db.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, nh, id); err != nil {
+		s.internal(w, err)
+		return
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT session_id FROM user_sessions WHERE user_id = ? AND revoked_at IS NULL`, id)
+	revoked := 0
+	if err == nil {
+		var sids []string
+		for rows.Next() {
+			var sid string
+			if rows.Scan(&sid) == nil {
+				sids = append(sids, sid)
+			}
+		}
+		rows.Close()
+		for _, sid := range sids {
+			s.revokeSession(ctx, sid, "admin_password_reset")
+		}
+		revoked = len(sids)
+	}
+	s.rdb.Del(ctx, s.key("lock", "acct", acct), s.key("fail:acct:"+acct))
+	s.audit(r, "password_reset", "user", id, sprintf("%s，登出 %d 個裝置", acct, revoked))
+	s.ok(w, map[string]int{"revoked_sessions": revoked})
+}
+
 // ---------- VIP 申請審核 ----------
 
 type adminVIPRequestRow struct {

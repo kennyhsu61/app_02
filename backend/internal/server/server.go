@@ -82,6 +82,7 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/admin/users/{id}/vip", adm(s.handleAdminSetVIP))
 	mux.Handle("POST /api/v1/admin/users/{id}/block", adm(s.handleAdminBlock))
 	mux.Handle("PUT /api/v1/admin/users/{id}/note", adm(s.handleAdminNote))
+	mux.Handle("POST /api/v1/admin/users/{id}/password", adm(s.handleAdminSetPassword))
 	mux.Handle("GET /api/v1/admin/vip-requests", adm(s.handleAdminVIPRequests))
 	mux.Handle("POST /api/v1/admin/vip-requests/{id}", adm(s.handleAdminReviewVIP))
 	mux.Handle("GET /api/v1/admin/groups", adm(s.handleAdminGroups))

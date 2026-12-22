@@ -276,6 +276,22 @@ r = login(f"t_{tag}_b")
 assert r["code"] == 0, r
 tb = r["data"]["access_token"]
 print("  OK unblocked user can log in again")
+# 管理員修改會員密碼
+assert call("POST", f"/api/v1/admin/users/{idb}/password", {"password": "short1"}, token=ta)["code"] != 0
+assert call("POST", f"/api/v1/admin/users/{idb}/password", {"password": f"X9t_{tag}_b"}, token=ta)["code"] != 0  # 含帳號
+assert call("POST", f"/api/v1/admin/users/{ida}/password", {"password": "NewPassw0rd9"}, token=ta)["code"] == 40310  # 非 super 不能改管理員
+assert call("POST", "/api/v1/admin/users/999999999/password", {"password": "NewPassw0rd9"}, token=ta)["code"] != 0
+pr = ok(call("POST", f"/api/v1/admin/users/{idb}/password", {"password": "NewPassw0rd9"}, token=ta), "admin reset password")
+assert pr["revoked_sessions"] >= 1, pr
+assert call("GET", "/api/v1/me", token=tb)["code"] == 40103
+assert login(f"t_{tag}_b")["code"] != 0
+r = login(f"t_{tag}_b", "NewPassw0rd9")
+assert r["code"] == 0, r
+print("  OK reset password: old sessions revoked, old password rejected, new password works")
+ok(call("POST", f"/api/v1/admin/users/{idb}/password", {"password": "Passw0rd123"}, token=ta), "admin reset password back")
+r = login(f"t_{tag}_b")
+assert r["code"] == 0, r
+tb = r["data"]["access_token"]
 # 群組、統計、檢舉處理、操作紀錄
 ok(call("GET", "/api/v1/admin/groups", token=ta), "admin groups")
 for per in ("day", "week", "month"):
@@ -291,6 +307,8 @@ my = ok(call("GET", "/api/v1/reports/mine", token=ta), "my reports")
 assert my["items"][0]["status"] == "resolved" and my["items"][0]["reply"] == "已警告對方", my
 au = ok(call("GET", "/api/v1/admin/audit", token=ta), "admin audit")
 assert any(a["action"] == "block" and a["target_id"] == idb for a in au["items"]), au
+pa = next(a for a in au["items"] if a["action"] == "password_reset" and a["target_id"] == idb)
+assert "Passw0rd" not in pa["detail"], pa
 admin_cli("admin-revoke", f"t_{tag}_a")
 assert call("GET", "/api/v1/admin/me", token=ta)["code"] == 40310
 print("  OK admin API")

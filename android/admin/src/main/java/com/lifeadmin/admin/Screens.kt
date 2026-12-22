@@ -250,7 +250,8 @@ fun UserDetailScreen(id: Long, nav: NavHostController) {
     val app = admin()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var dialog by remember { mutableStateOf<String?>(null) } // vip / revoke / block / unblock / note
+    var dialog by remember { mutableStateOf<String?>(null) } // vip / revoke / block / unblock / note / password
+    var pwDone by remember { mutableStateOf<Pair<String, Int>?>(null) } // 新密碼, 登出裝置數
     var reloadKey by remember { mutableIntStateOf(0) }
     fun act(block: suspend () -> Unit, done: String) {
         scope.launch {
@@ -301,6 +302,8 @@ fun UserDetailScreen(id: Long, nav: NavHostController) {
                         else if (!u.admin) OutlinedButton(onClick = { dialog = "block" }, modifier = Modifier.weight(1f)) { Text("⛔ 封鎖帳號", color = Bad) }
                         OutlinedButton(onClick = { dialog = "note" }, modifier = Modifier.weight(1f)) { Text("📝 註記") }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { dialog = "password" }, modifier = Modifier.fillMaxWidth()) { Text("🔑 修改會員密碼") }
 
                     Section("管理員註記（會員看不到）")
                     WhiteCard { Text(d.adminNote.ifBlank { "（無）" }, color = if (d.adminNote.isBlank()) Soft else Color.Unspecified) }
@@ -347,12 +350,93 @@ fun UserDetailScreen(id: Long, nav: NavHostController) {
                     "unblock" -> InputDialog("解除封鎖", "說明（選填）", confirm = "解除封鎖", onDismiss = { dialog = null }) { reason ->
                         act({ app.api.call { block(id, BlockReq(false, reason)) } }, "已解除封鎖")
                     }
+                    "password" -> PasswordResetDialog(u, onDismiss = { dialog = null }) { pw ->
+                        scope.launch {
+                            runCatching { app.api.require { setPassword(id, PasswordReq(pw)) } }
+                                .onSuccess { r -> pwDone = pw to r.revokedSessions; reloadKey++ }
+                                .onFailure { context.toast(errText(it)) }
+                        }
+                    }
                     "note" -> InputDialog("管理員註記", "註記內容（最多 500 字）", initial = d.adminNote, confirm = "儲存", maxLen = 500, onDismiss = { dialog = null }) { note ->
                         act({ app.api.call { note(id, NoteReq(note)) } }, "已儲存註記")
                     }
                 }
+                pwDone?.let { (pw, n) ->
+                    AlertDialog(
+                        onDismissRequest = {},
+                        title = { Text("密碼已修改") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("帳號：${u.account}")
+                                Text("新密碼：$pw", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Text(if (n > 0) "已登出 $n 個裝置。" else "該會員目前沒有登入中的裝置。", color = Soft, fontSize = 13.sp)
+                                Text("請透過安全的方式告知會員，並請會員登入後到「設定 → 安全 → 修改密碼」改成自己的密碼。關閉此視窗後將不會再顯示。", color = Soft, fontSize = 13.sp)
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { pwDone = null }) { Text("完成") } },
+                        dismissButton = {
+                            TextButton(onClick = {
+                                val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                                val clip = android.content.ClipData.newPlainText("password", pw)
+                                clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+                                cm.setPrimaryClip(clip)
+                                context.toast("已複製密碼")
+                            }) { Text("📋 複製") }
+                        }
+                    )
+                }
             }
         }
+    }
+}
+
+/** 修改會員密碼：可手動輸入或產生隨機密碼；規則與會員 APP 相同（8~64 碼、英文 + 數字、不可含帳號） */
+@Composable
+fun PasswordResetDialog(u: UserRow, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var pw by remember { mutableStateOf("") }
+    var pw2 by remember { mutableStateOf("") }
+    var show by remember { mutableStateOf(false) }
+    val err = when {
+        pw.isEmpty() -> null
+        pw.length !in 8..64 -> "密碼需 8~64 碼"
+        !pw.any { it.isLetter() } || !pw.any { it.isDigit() } -> "需同時包含英文字母與數字"
+        pw.lowercase().contains(u.account.lowercase()) -> "密碼不可包含帳號"
+        pw2.isNotEmpty() && pw2 != pw -> "兩次輸入的密碼不一致"
+        else -> null
+    }
+    val okToSave = pw.isNotEmpty() && err == null && pw == pw2
+    val vt = if (show) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("修改「${u.display}」的密碼") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("帳號：${u.account}", color = Soft, fontSize = 13.sp)
+                Text("修改後會立即登出該會員所有裝置（含指紋登入），需用新密碼重新登入；登入失敗鎖定也會一併解除。", color = Soft, fontSize = 13.sp)
+                if (u.admin) Text("⚠ 這是管理員帳號，只有最高管理員可以修改。", color = Bad, fontSize = 13.sp)
+                OutlinedTextField(pw, { pw = it.take(64) }, label = { Text("新密碼") }, singleLine = true, visualTransformation = vt, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(pw2, { pw2 = it.take(64) }, label = { Text("再輸入一次") }, singleLine = true, visualTransformation = vt, modifier = Modifier.fillMaxWidth())
+                if (err != null) Text(err, color = Bad, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(show, { show = it })
+                    Text("顯示密碼", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { val g = randomPassword(); pw = g; pw2 = g; show = true }) { Text("🎲 產生隨機密碼") }
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = okToSave, onClick = { onDismiss(); onConfirm(pw) }) { Text("修改密碼", color = Bad) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
+}
+
+/** 10 碼隨機密碼：避開容易看錯的 0/O、1/l/I，保證含英文與數字 */
+fun randomPassword(): String {
+    val letters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
+    val digits = "23456789"
+    val rnd = java.security.SecureRandom()
+    while (true) {
+        val p = (1..10).map { if (rnd.nextInt(10) < 3) digits[rnd.nextInt(digits.length)] else letters[rnd.nextInt(letters.length)] }.joinToString("")
+        if (p.any { it.isDigit() } && p.any { it.isLetter() }) return p
     }
 }
 

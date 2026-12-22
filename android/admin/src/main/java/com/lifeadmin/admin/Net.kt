@@ -154,6 +154,8 @@ data class AuditRow(
 data class VipReq(val days: Int = 0, val revoke: Boolean = false)
 data class BlockReq(val blocked: Boolean, val reason: String)
 data class NoteReq(val note: String)
+data class PasswordReq(val password: String)
+data class PasswordResp(@SerializedName("revoked_sessions") val revokedSessions: Int = 0)
 data class ReviewVipReq(val approve: Boolean, val days: Int, val note: String)
 data class HandleReportReq(val status: String, val reply: String)
 
@@ -168,6 +170,7 @@ interface AdminService {
     @GET("api/v1/admin/users/{id}") suspend fun user(@Path("id") id: Long): retrofit2.Response<ApiResponse<UserDetail>>
     @POST("api/v1/admin/users/{id}/vip") suspend fun setVip(@Path("id") id: Long, @Body r: VipReq): retrofit2.Response<ApiResponse<Any>>
     @POST("api/v1/admin/users/{id}/block") suspend fun block(@Path("id") id: Long, @Body r: BlockReq): retrofit2.Response<ApiResponse<Any>>
+    @POST("api/v1/admin/users/{id}/password") suspend fun setPassword(@Path("id") id: Long, @Body r: PasswordReq): retrofit2.Response<ApiResponse<PasswordResp>>
     @PUT("api/v1/admin/users/{id}/note") suspend fun note(@Path("id") id: Long, @Body r: NoteReq): retrofit2.Response<ApiResponse<Any>>
     @GET("api/v1/admin/vip-requests") suspend fun vipRequests(@Query("status") status: String): retrofit2.Response<ApiResponse<Items<VipRequestRow>>>
     @POST("api/v1/admin/vip-requests/{id}") suspend fun reviewVip(@Path("id") id: Long, @Body r: ReviewVipReq): retrofit2.Response<ApiResponse<Any>>
