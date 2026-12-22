@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "LifeAdmin"
 include(":app")
+include(":admin")

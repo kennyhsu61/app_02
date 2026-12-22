@@ -40,10 +40,14 @@ object Routes {
     const val PROFILE = "profile"
     const val RECORDS = "records"
     const val TERMS = "terms"
-    const val REPORT = "report"
+    const val HELP = "help"
+    const val REPORT = "report?type={type}&target={target}"
+    const val REPORT_HISTORY = "report_history"
     const val TRYON_HISTORY = "tryon_history"
 
     fun main(tab: Int = 0) = "main?tab=$tab"
+    /** 檢舉頁；type = user / message / share / group / other，target 會預先填好 */
+    fun report(type: String = "user", target: String = "") = "report?type=$type&target=${Uri.encode(target)}"
     fun itemEdit(id: Long = 0, main: String = "") = "item_edit?id=$id&main=$main"
     fun item(id: Long) = "item/$id"
     fun chat(conv: String, title: String) = "chat?conv=${Uri.encode(conv)}&title=${Uri.encode(title)}"
@@ -127,6 +131,7 @@ fun AppNav() {
     val locked by app.locked.collectAsState()
 
     Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalOpenReport provides { type, target -> nav.navigate(Routes.report(type, target)) }) {
     NavHost(nav, startDestination = start) {
         composable(Routes.LOGIN) { LoginScreen(onLoggedIn = toMain, onRegister = { nav.navigate(Routes.REGISTER) }) }
         composable(Routes.REGISTER) {
@@ -194,15 +199,31 @@ fun AppNav() {
             val ctx = LocalContext.current
             SettingsScreen(
                 onBack = { nav.popBackStack() }, onLogout = logout, onProfile = { nav.navigate(Routes.PROFILE) },
-                onTerms = { nav.navigate(Routes.TERMS) }, onReport = { nav.navigate(Routes.REPORT) },
+                onTerms = { nav.navigate(Routes.TERMS) }, onReport = { nav.navigate(Routes.report()) },
+                onReportHistory = { nav.navigate(Routes.REPORT_HISTORY) }, onHelp = { nav.navigate(Routes.HELP) },
                 onAccountDeleted = { ctx.toast(tr("帳號已刪除")); reset(Routes.LOGIN) }
             )
         }
         composable(Routes.TRYON_HISTORY) { TryOnHistoryScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.TERMS) { TermsScreen(onBack = { nav.popBackStack() }) }
-        composable(Routes.REPORT) { ReportScreen(onBack = { nav.popBackStack() }, onTerms = { nav.navigate(Routes.TERMS) }) }
+        composable(Routes.HELP) { HelpScreen(onBack = { nav.popBackStack() }) }
+        composable(
+            Routes.REPORT,
+            arguments = listOf(
+                navArgument("type") { type = NavType.StringType; defaultValue = "user" },
+                navArgument("target") { type = NavType.StringType; defaultValue = "" }
+            )
+        ) { e ->
+            ReportScreen(
+                presetType = e.arguments?.getString("type").orEmpty(), presetTarget = e.arguments?.getString("target").orEmpty(),
+                onBack = { nav.popBackStack() }, onTerms = { nav.navigate(Routes.TERMS) },
+                onHistory = { nav.navigate(Routes.REPORT_HISTORY) { popUpTo(Routes.REPORT) { inclusive = true } } }
+            )
+        }
+        composable(Routes.REPORT_HISTORY) { ReportHistoryScreen(onBack = { nav.popBackStack() }, onNew = { nav.navigate(Routes.report()) }) }
         composable(Routes.PROFILE) { ProfileScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.RECORDS) { RecordsScreen(onBack = { nav.popBackStack() }, onOpenItem = { nav.navigate(Routes.item(it)) }) }
+    }
     }
     // 既有會員需同意新版服務條款（只在主畫面檢查）
     val entry by nav.currentBackStackEntryAsState()

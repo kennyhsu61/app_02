@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit, onLogout: () -> Unit, onProfile: () -> Unit,
-    onTerms: () -> Unit, onReport: () -> Unit, onAccountDeleted: () -> Unit
+    onTerms: () -> Unit, onReport: () -> Unit, onReportHistory: () -> Unit, onHelp: () -> Unit, onAccountDeleted: () -> Unit
 ) {
     val app = app()
     val context = LocalContext.current
@@ -137,10 +137,16 @@ fun SettingsScreen(
                     ClickRow(tr("服務條款"), tr("版本 {0}，生效日期 {1}", Terms.VERSION, Terms.EFFECTIVE), onClick = onTerms)
                     HorizontalDivider()
                     ClickRow(tr("檢舉 / 申訴"), tr("檢舉違規內容或使用者，或對處置結果提出申訴"), onClick = onReport)
+                    HorizontalDivider()
+                    ClickRow(tr("我的檢舉紀錄"), tr("查看處理進度與結果"), onClick = onReportHistory)
                 }
             }
 
             SectionTitle(tr("關於"))
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                ClickRow(tr("📖 APP 功能說明"), tr("各功能的使用方式"), onClick = onHelp)
+            }
+            Spacer(Modifier.height(8.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(tr("個人生活管家 v{0}", BuildConfig.VERSION_NAME))

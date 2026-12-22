@@ -60,6 +60,7 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
         if (Build.VERSION.SDK_INT >= 33 && !com.lifeadmin.app.notify.Notifier.canNotify(context)) notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
         Scheduler.checkNow(context)
         runCatching { app.social.syncPending(app.local()) }
+        runCatching { app.auth.reportItemCount(app.local().countItems()) }
     }
     // 未讀訊息數（每 30 秒）
     LaunchedEffect(Unit) {
@@ -88,6 +89,7 @@ fun MainShell(nav: NavHostController, initialTab: Int, onLogout: () -> Unit) {
             TopAppBar(
                 title = { Text(if (tab == Tabs.HOME) tr("嗨，{0}", app.tokens.displayName) else titles[tab], fontWeight = FontWeight.Bold) },
                 actions = {
+                    IconButton(onClick = { nav.navigate(Routes.HELP) }) { Text("❓", fontSize = 18.sp) }
                     IconButton(onClick = { nav.navigate(Routes.SETTINGS) }) { Icon(Icons.Filled.Settings, tr("設定")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)

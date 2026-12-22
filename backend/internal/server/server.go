@@ -70,6 +70,26 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/me/vip-request", s.auth(s.handleVIPRequest))
 	mux.Handle("POST /api/v1/me/terms", s.auth(s.handleAcceptTerms))
 	mux.Handle("POST /api/v1/reports", s.auth(s.handleReport))
+	mux.Handle("GET /api/v1/reports/mine", s.auth(s.handleMyReports))
+	mux.Handle("POST /api/v1/me/stats", s.auth(s.handleReportStats))
+
+	// 管理後台（需在 admin_users 內）
+	adm := func(h http.HandlerFunc) http.Handler { return s.auth(s.adminOnly(h)) }
+	mux.Handle("GET /api/v1/admin/me", adm(s.handleAdminMe))
+	mux.Handle("GET /api/v1/admin/overview", adm(s.handleAdminOverview))
+	mux.Handle("GET /api/v1/admin/users", adm(s.handleAdminUsers))
+	mux.Handle("GET /api/v1/admin/users/{id}", adm(s.handleAdminUser))
+	mux.Handle("POST /api/v1/admin/users/{id}/vip", adm(s.handleAdminSetVIP))
+	mux.Handle("POST /api/v1/admin/users/{id}/block", adm(s.handleAdminBlock))
+	mux.Handle("PUT /api/v1/admin/users/{id}/note", adm(s.handleAdminNote))
+	mux.Handle("GET /api/v1/admin/vip-requests", adm(s.handleAdminVIPRequests))
+	mux.Handle("POST /api/v1/admin/vip-requests/{id}", adm(s.handleAdminReviewVIP))
+	mux.Handle("GET /api/v1/admin/groups", adm(s.handleAdminGroups))
+	mux.Handle("GET /api/v1/admin/groups/{id}", adm(s.handleAdminGroup))
+	mux.Handle("GET /api/v1/admin/stats", adm(s.handleAdminStats))
+	mux.Handle("GET /api/v1/admin/reports", adm(s.handleAdminReports))
+	mux.Handle("POST /api/v1/admin/reports/{id}", adm(s.handleAdminHandleReport))
+	mux.Handle("GET /api/v1/admin/audit", adm(s.handleAdminAudit))
 
 	// AI 模擬穿搭
 	mux.Handle("GET /api/v1/outfit/tryon/quota", s.auth(s.handleTryOnQuota))
@@ -196,6 +216,7 @@ func (s *Server) auth(h http.HandlerFunc) http.Handler {
 			s.fail(w, *e)
 			return
 		}
+		s.markActive(r.Context(), uid)
 		ctx := context.WithValue(r.Context(), ctxAuthKey{}, authInfo{UserID: uid, SessionID: claims.SessionID})
 		h(w, r.WithContext(ctx))
 	})

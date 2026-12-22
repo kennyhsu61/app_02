@@ -64,6 +64,16 @@ data class Me(
     val vipUntilDate: String? get() = vipUntil?.take(10)?.takeIf { it < "2099" }
 }
 
+data class MyReport(
+    val id: Long, val kind: String,
+    @SerializedName("target_type") val targetType: String,
+    val target: String, val reason: String, val detail: String, val status: String, val reply: String,
+    @SerializedName("created_at") val createdAt: String?,
+    @SerializedName("handled_at") val handledAt: String?
+)
+
+data class StatsReq(val items: Int)
+
 data class VipRequestReq(val note: String)
 data class TermsReq(val version: Int)
 data class DeleteMeReq(val password: String)

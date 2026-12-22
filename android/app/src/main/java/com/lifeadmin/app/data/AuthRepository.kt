@@ -205,6 +205,19 @@ class AuthRepository(
         api.call { report(req) }
     }
 
+    suspend fun myReports(): List<MyReport> = api.require { myReports() }.items
+
+    /** 回報本機物品數（只有數量）給後台統計；數量沒變且 1 天內回報過就略過 */
+    suspend fun reportItemCount(count: Int) {
+        val prefs = appContext.getSharedPreferences("stats", android.content.Context.MODE_PRIVATE)
+        val key = "items_${tokens.userId}"
+        val last = prefs.getInt(key, -1)
+        val at = prefs.getLong(key + "_at", 0)
+        if (last == count && System.currentTimeMillis() - at < 24 * 3600_000L) return
+        api.call { reportStats(StatsReq(count)) }
+        prefs.edit().putInt(key, count).putLong(key + "_at", System.currentTimeMillis()).apply()
+    }
+
     /** 永久刪除帳號（伺服器端）；成功後清除這支手機上的登入狀態與指紋設定 */
     suspend fun deleteAccount(password: String) {
         api.call { deleteMe(DeleteMeReq(password)) }

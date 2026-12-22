@@ -1,0 +1,14 @@
+    /** 伺服器組出來的動態訊息 / 共享物品的庫存文字 */
+    val patterns: List<Pair<Regex, String>> = listOf(
+        Regex("^每個帳號最多只能設定 (\\d+) 組指紋$") to "Each account can have at most \$1 fingerprint(s)",
+        Regex("^好友人數已達上限 (\\d+) 人$") to "Friend limit reached (\$1)",
+        Regex("^建立的群組已達上限 (\\d+) 個$") to "You've reached the limit of \$1 groups",
+        Regex("^群組人數上限 (\\d+) 人$") to "A group can have at most \$1 members",
+        Regex("^共享物品已達上限 (\\d+) 件$") to "Shared item limit reached (\$1)",
+        Regex("^剩 (\\S+) 次（約 (\\S+) (.*)）$") to "\$1 uses left (about \$2 \$3)",
+        Regex("^剩 (\\S+) 次$") to "\$1 uses left",
+        Regex("^剩 (\\S+) (.*)$") to "\$1 \$2 left",
+        Regex("^已使用 (\\S+) 次$") to "Used \$1 times",
+        Regex("^丟棄一批（(.+) 到期）$") to "Discarded a batch (expires \$1)",
+    )
+}

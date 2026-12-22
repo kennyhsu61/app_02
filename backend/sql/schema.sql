@@ -22,6 +22,11 @@ CREATE TABLE IF NOT EXISTS users (
   vip_until      DATETIME(3)     NULL COMMENT 'VIP 到期時間（NULL = 非 VIP）',
   terms_version  INT             NOT NULL DEFAULT 0 COMMENT '已同意的服務條款版本',
   terms_at       DATETIME(3)     NULL COMMENT '同意服務條款的時間',
+  blocked_at     DATETIME(3)     NULL COMMENT '封鎖時間（status=0）',
+  block_reason   VARCHAR(200)    NOT NULL DEFAULT '' COMMENT '封鎖原因',
+  admin_note     VARCHAR(500)    NOT NULL DEFAULT '' COMMENT '管理員註記（會員看不到）',
+  item_count     INT             NOT NULL DEFAULT 0 COMMENT 'APP 回報的本機物品數',
+  item_count_at  DATETIME(3)     NULL,
   created_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
@@ -289,13 +294,55 @@ CREATE TABLE IF NOT EXISTS reports (
   kind         VARCHAR(10)     NOT NULL COMMENT 'report = 檢舉 / appeal = 申訴',
   target_type  VARCHAR(10)     NOT NULL COMMENT 'user / message / share / group / other',
   target       VARCHAR(100)    NOT NULL DEFAULT '' COMMENT '對象（帳號、群組名稱、物品名稱…）',
+  target_user_id BIGINT UNSIGNED NULL COMMENT '對象為使用者時的會員 ID',
   reason       VARCHAR(16)     NOT NULL COMMENT 'copyright / privacy / harass / fraud / other',
   detail       VARCHAR(1000)   NOT NULL DEFAULT '',
   status       VARCHAR(10)     NOT NULL DEFAULT 'pending' COMMENT 'pending / resolved / rejected',
+  admin_reply  VARCHAR(500)    NOT NULL DEFAULT '' COMMENT '處理結果說明（提出者看得到）',
+  handled_by   BIGINT UNSIGNED NULL,
   created_at   DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   handled_at   DATETIME(3)     NULL,
   PRIMARY KEY (id),
   KEY idx_status_time (status, created_at),
   KEY idx_reporter (reporter_id, created_at),
+  KEY idx_target_user (target_user_id),
   CONSTRAINT fk_rep_user FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='檢舉與申訴';
+
+-- ----------------------------------------------------------
+-- 管理後台
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS admin_users (
+  user_id     BIGINT UNSIGNED NOT NULL,
+  role        VARCHAR(16)     NOT NULL DEFAULT 'admin' COMMENT 'super = 可新增管理員 / admin',
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_admin_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='管理員（用 APP 會員帳號登入管理後台）';
+
+CREATE TABLE IF NOT EXISTS admin_audit (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  admin_id     BIGINT UNSIGNED NOT NULL,
+  action       VARCHAR(32)     NOT NULL,
+  target_type  VARCHAR(16)     NOT NULL DEFAULT '',
+  target_id    BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  detail       VARCHAR(500)    NOT NULL DEFAULT '',
+  ip           VARCHAR(45)     NOT NULL DEFAULT '',
+  created_at   DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_time (created_at),
+  KEY idx_target (target_type, target_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='管理員操作紀錄（保留，不隨帳號刪除）';
+
+CREATE TABLE IF NOT EXISTS vip_logs (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id     BIGINT UNSIGNED NOT NULL,
+  action      VARCHAR(8)      NOT NULL COMMENT 'grant / revoke',
+  vip_until   DATETIME(3)     NULL,
+  admin_id    BIGINT UNSIGNED NULL,
+  created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_action_time (action, created_at),
+  KEY idx_user (user_id, created_at),
+  CONSTRAINT fk_viplog_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='VIP 異動紀錄（統計新增 VIP 用）';

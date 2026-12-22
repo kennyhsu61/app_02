@@ -52,6 +52,12 @@ interface ApiService {
     @POST("api/v1/reports")
     suspend fun report(@Body req: ReportReq): Response<ApiResponse<Any>>
 
+    @GET("api/v1/reports/mine")
+    suspend fun myReports(): Response<ApiResponse<Items<MyReport>>>
+
+    @POST("api/v1/me/stats")
+    suspend fun reportStats(@Body req: StatsReq): Response<ApiResponse<Any>>
+
     @GET("api/v1/outfit/tryon/quota")
     suspend fun tryOnQuota(): Response<ApiResponse<TryOnQuota>>
 

@@ -142,6 +142,7 @@ private fun ConversationsTab(nav: NavHostController, onUnreadChanged: (Int) -> U
 @Composable
 private fun FriendsTab(nav: NavHostController) {
     val app = app()
+    val openReport = LocalOpenReport.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var reload by remember { mutableIntStateOf(0) }
@@ -197,7 +198,12 @@ private fun FriendsTab(nav: NavHostController) {
                     text = f.brief.display, sub = "@${f.account}",
                     onClick = { nav.navigate(Routes.chat(SocialRepository.directConv(app.auth.currentUserId, f.id), f.brief.display)) },
                     leading = { UserAvatar(f.id, f.brief.display) },
-                    trailing = { TextButton(onClick = { removeFriend = f }) { Text(tr("刪除"), color = TextSoft) } }
+                    trailing = {
+                        Row {
+                            TextButton(onClick = { openReport("user", "@${f.account}") }) { Text(tr("檢舉"), color = TextSoft) }
+                            TextButton(onClick = { removeFriend = f }) { Text(tr("刪除"), color = TextSoft) }
+                        }
+                    }
                 )
                 HorizontalDivider(Modifier.padding(start = 68.dp))
             }
@@ -418,6 +424,7 @@ private fun GroupFormDialog(group: Group?, onDismiss: () -> Unit, onDone: (Group
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupDetailScreen(id: Long, onBack: () -> Unit, onChat: (String, String) -> Unit, onShared: (Long, String) -> Unit) {
+    val openReport = LocalOpenReport.current
     val app = app()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -455,11 +462,14 @@ fun GroupDetailScreen(id: Long, onBack: () -> Unit, onChat: (String, String) -> 
                             text = m.display + if (m.id == me) tr("（我）") else "", sub = if (m.id == g.ownerId) tr("建立者") else "@${m.account}", onClick = {},
                             leading = { UserAvatar(m.id, m.display) },
                             trailing = {
-                                if (g.isOwner && m.id != g.ownerId) TextButton(onClick = {
-                                    confirm = tr("確定把「{0}」移出群組？", m.display) to {
-                                        scope.launch { runCatching { app.social.removeMember(g.id, m.id) }.onFailure { e -> friendlyError(e)?.let(context::toast) }; reload++ }
-                                    }
-                                }) { Text(tr("移除"), color = TextSoft) }
+                                Row {
+                                    if (m.id != me) TextButton(onClick = { openReport("user", "@${m.account}") }) { Text(tr("檢舉"), color = TextSoft) }
+                                    if (g.isOwner && m.id != g.ownerId) TextButton(onClick = {
+                                        confirm = tr("確定把「{0}」移出群組？", m.display) to {
+                                            scope.launch { runCatching { app.social.removeMember(g.id, m.id) }.onFailure { e -> friendlyError(e)?.let(context::toast) }; reload++ }
+                                        }
+                                    }) { Text(tr("移除"), color = TextSoft) }
+                                }
                             }
                         )
                     }
@@ -475,6 +485,7 @@ fun GroupDetailScreen(id: Long, onBack: () -> Unit, onChat: (String, String) -> 
                                 scope.launch { runCatching { app.social.removeMember(g.id, me) }.onSuccess { onBack() }.onFailure { e -> friendlyError(e)?.let(context::toast) } }
                             }
                         }) { Text(tr("退出群組"), color = Danger) }
+                        if (!g.isOwner) TextButton(onClick = { openReport("group", g.name) }) { Text(tr("⚠ 檢舉此群組"), color = TextSoft) }
                     }
                 }
             }
@@ -604,6 +615,7 @@ private fun SharedRow(s: SharedItem, onClick: () -> Unit) {
 @Composable
 private fun SharedItemDialog(s: SharedItem, onChanged: () -> Unit, onDismiss: () -> Unit) {
     val app = app()
+    val openReport = LocalOpenReport.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var payload by remember { mutableStateOf(s.payload) }
@@ -686,7 +698,10 @@ private fun SharedItemDialog(s: SharedItem, onChanged: () -> Unit, onDismiss: ()
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("關閉")) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("關閉")) } },
+        dismissButton = {
+            if (!s.isMine) TextButton(onClick = { onDismiss(); openReport("share", "${s.name}（@${s.owner.account}）") }) { Text(tr("檢舉"), color = TextSoft) }
+        }
     )
 
     action?.let { act ->
@@ -744,6 +759,7 @@ private fun MemberAdjustDialog(
 @Composable
 fun ChatScreen(conv: String, title: String, onBack: () -> Unit) {
     val app = app()
+    val openReport = LocalOpenReport.current
     val scope = rememberCoroutineScope()
     val me = app.auth.currentUserId
     val messages = remember { mutableStateListOf<Message>() }
@@ -784,7 +800,13 @@ fun ChatScreen(conv: String, title: String, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } })
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } },
+                actions = {
+                    TextButton(onClick = {
+                        if (conv.startsWith("g:")) openReport("message", tr("群組「{0}」的訊息", title))
+                        else openReport("message", tr("與「{0}」的私訊", title))
+                    }) { Text(tr("⚠ 檢舉"), color = TextSoft) }
+                })
         },
         bottomBar = {
             Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().imePadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

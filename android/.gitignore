@@ -1,6 +1,7 @@
 .gradle/
 build/
 app/build/
+admin/build/
 local.properties
 keystore.properties
 keystore/*.jks

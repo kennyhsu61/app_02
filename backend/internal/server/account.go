@@ -121,9 +121,77 @@ func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, badRequest("請描述發生的情況（至少 5 個字）"))
 		return
 	}
+	target := strings.TrimSpace(req.Target)
+	// 對象是使用者時，對應到會員 ID（帳號或 @帳號），方便後台直接處理
+	var targetUID any
+	if req.TargetType == "user" && target != "" {
+		var id int64
+		if s.db.QueryRowContext(ctx, `SELECT id FROM users WHERE account = ?`, normalizeAccount(strings.TrimPrefix(target, "@"))).Scan(&id) == nil {
+			targetUID = id
+		}
+	}
 	if _, err := s.db.ExecContext(ctx,
-		`INSERT INTO reports (reporter_id, kind, target_type, target, reason, detail) VALUES (?, ?, ?, ?, ?, ?)`,
-		ai.UserID, req.Kind, req.TargetType, strings.TrimSpace(req.Target), req.Reason, detail); err != nil {
+		`INSERT INTO reports (reporter_id, kind, target_type, target, target_user_id, reason, detail) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		ai.UserID, req.Kind, req.TargetType, target, targetUID, req.Reason, detail); err != nil {
+		s.internal(w, err)
+		return
+	}
+	s.ok(w, nil)
+}
+
+type myReport struct {
+	ID         int64      `json:"id"`
+	Kind       string     `json:"kind"`
+	TargetType string     `json:"target_type"`
+	Target     string     `json:"target"`
+	Reason     string     `json:"reason"`
+	Detail     string     `json:"detail"`
+	Status     string     `json:"status"`
+	Reply      string     `json:"reply"`
+	CreatedAt  time.Time  `json:"created_at"`
+	HandledAt  *time.Time `json:"handled_at"`
+}
+
+// GET /reports/mine：自己提出的檢舉 / 申訴與處理結果（最近 50 筆）
+func (s *Server) handleMyReports(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.db.QueryContext(r.Context(), `SELECT id, kind, target_type, target, reason, detail, status, admin_reply, created_at, handled_at
+		FROM reports WHERE reporter_id = ? ORDER BY id DESC LIMIT 50`, authFrom(r.Context()).UserID)
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	defer rows.Close()
+	items := []myReport{}
+	for rows.Next() {
+		var m myReport
+		var ha sql.NullTime
+		if err := rows.Scan(&m.ID, &m.Kind, &m.TargetType, &m.Target, &m.Reason, &m.Detail, &m.Status, &m.Reply, &m.CreatedAt, &ha); err != nil {
+			s.internal(w, err)
+			return
+		}
+		m.HandledAt = nullTime(ha)
+		items = append(items, m)
+	}
+	s.ok(w, map[string]any{"items": items})
+}
+
+type statsReq struct {
+	Items int `json:"items"`
+}
+
+// POST /me/stats：APP 回報本機物品數（只有數量，供後台統計總物品數）
+func (s *Server) handleReportStats(w http.ResponseWriter, r *http.Request) {
+	ctx, ai := r.Context(), authFrom(r.Context())
+	if e := s.rateLimit(ctx, "rl:stats:user:"+itoa(ai.UserID), 30, time.Hour); e != nil {
+		s.fail(w, *e)
+		return
+	}
+	var req statsReq
+	if err := decodeJSON(w, r, &req); err != nil || req.Items < 0 || req.Items > 1_000_000 {
+		s.fail(w, errBadRequest)
+		return
+	}
+	if _, err := s.db.ExecContext(ctx, `UPDATE users SET item_count = ?, item_count_at = NOW(3) WHERE id = ?`, req.Items, ai.UserID); err != nil {
 		s.internal(w, err)
 		return
 	}

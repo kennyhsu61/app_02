@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 正式版：只允許 HTTPS -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <!-- 生活管家 API：只信任 APP 內建的自簽憑證（等同憑證綁定） -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">180.176.144.69</domain>
+        <domain includeSubdomains="false">192.168.0.17</domain>
+        <trust-anchors>
+            <certificates src="@raw/server_cert" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

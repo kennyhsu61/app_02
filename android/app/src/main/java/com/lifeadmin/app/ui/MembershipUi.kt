@@ -20,6 +20,9 @@ import com.lifeadmin.app.data.model.ReportReq
 import com.lifeadmin.app.i18n.tr
 import kotlinx.coroutines.launch
 
+/** 從任何畫面開啟檢舉頁：LocalOpenReport.current("user", "@帳號") */
+val LocalOpenReport = staticCompositionLocalOf<(String, String) -> Unit> { { _, _ -> } }
+
 /** VIP 狀態文字 */
 fun vipStatusText(me: Me?): String = when {
     me == null -> ""
@@ -134,7 +137,7 @@ private data class Opt(val code: String, val label: String)
 /** 檢舉 / 申訴頁 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportScreen(onBack: () -> Unit, onTerms: () -> Unit) {
+fun ReportScreen(presetType: String = "", presetTarget: String = "", onBack: () -> Unit, onTerms: () -> Unit, onHistory: () -> Unit) {
     val app = app()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -148,15 +151,19 @@ fun ReportScreen(onBack: () -> Unit, onTerms: () -> Unit) {
         Opt("fraud", tr("詐騙或違法商品")), Opt("other", tr("其他"))
     )
     var kind by rememberSaveable { mutableStateOf("report") }
-    var targetType by rememberSaveable { mutableStateOf("user") }
-    var target by rememberSaveable { mutableStateOf("") }
+    var targetType by rememberSaveable { mutableStateOf(presetType.takeIf { t -> targets.any { it.code == t } } ?: "user") }
+    var target by rememberSaveable { mutableStateOf(presetTarget.take(100)) }
     var reason by rememberSaveable { mutableStateOf("harass") }
     var detail by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text(tr("檢舉 / 申訴")) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } })
+        TopAppBar(
+            title = { Text(tr("檢舉 / 申訴")) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } },
+            actions = { TextButton(onClick = onHistory) { Text(tr("我的紀錄")) } }
+        )
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(tr("我們會在 7 個工作天內審查；檢舉人身分不會告知被檢舉人。"), color = TextSoft, fontSize = 13.sp)
@@ -177,12 +184,67 @@ fun ReportScreen(onBack: () -> Unit, onTerms: () -> Unit) {
                 busy = true; error = null
                 scope.launch {
                     runCatching { app.auth.report(ReportReq(kind, targetType, target.trim(), reason, detail.trim())) }
-                        .onSuccess { context.toast(tr("已送出，感謝你的回報")); onBack() }
+                        .onSuccess { context.toast(tr("已送出，感謝你的回報")); onHistory() }
                         .onFailure { error = friendlyError(it) }
                     busy = false
                 }
             }
             TextButton(onClick = onTerms) { Text(tr("查看服務條款")) }
+        }
+    }
+}
+
+/** 我的檢舉 / 申訴紀錄與處理結果 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReportHistoryScreen(onBack: () -> Unit, onNew: () -> Unit) {
+    val app = app()
+    var list by remember { mutableStateOf<List<com.lifeadmin.app.data.model.MyReport>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { runCatching { app.auth.myReports() }.onSuccess { list = it }.onFailure { error = friendlyError(it) } }
+    val reasonLabel = mapOf(
+        "copyright" to tr("侵害著作權"), "privacy" to tr("散布個人隱私資料"), "harass" to tr("人身攻擊、騷擾或霸凌"),
+        "fraud" to tr("詐騙或違法商品"), "other" to tr("其他")
+    )
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text(tr("我的檢舉紀錄")) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("返回")) } },
+            actions = { TextButton(onClick = onNew) { Text(tr("＋ 新增")) } }
+        )
+    }) { pad ->
+        val l = list
+        Box(Modifier.padding(pad).fillMaxSize()) {
+            when {
+                error != null && l == null -> Column(Modifier.padding(16.dp)) { ErrorText(error) }
+                l == null -> Loading()
+                l.isEmpty() -> EmptyState("📮", tr("還沒有檢舉或申訴紀錄"))
+                else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    l.forEach { r ->
+                        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (r.kind == "appeal") tr("申訴") else tr("檢舉"), fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(isoToLocal(r.createdAt).orEmpty(), color = TextSoft, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                    when (r.status) {
+                                        "resolved" -> Chip(tr("已處理"), Brand)
+                                        "rejected" -> Chip(tr("不成立"), TextSoft)
+                                        else -> Chip(tr("審查中"), Warn)
+                                    }
+                                }
+                                if (r.target.isNotBlank()) Text(tr("對象：{0}", r.target), fontSize = 14.sp)
+                                Text(tr("原因：{0}", reasonLabel[r.reason] ?: r.reason), fontSize = 14.sp)
+                                Text(r.detail, color = TextSoft, fontSize = 13.sp)
+                                if (r.reply.isNotBlank()) {
+                                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                                    Text(tr("處理結果：{0}", r.reply), color = Brand, fontSize = 14.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

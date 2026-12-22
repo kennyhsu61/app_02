@@ -53,6 +53,19 @@ def register(acct, email):
     return r["data"]["access_token"], r["data"]["user"]["id"]
 
 
+def login(acct, pw="Passw0rd123"):
+    ch = call("POST", "/api/v1/auth/pow-challenge", {"purpose": "login", "account": acct})["data"]
+    return call("POST", "/api/v1/auth/login", {"account": acct, "password": pw, "device_id": str(uuid.uuid4()),
+                                               "pow_id": ch["challenge_id"], "pow_solution": solve(ch["nonce"], ch["difficulty"])})
+
+
+def admin_cli(*a):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = subprocess.run(["go", "run", "./cmd/admin", "-config", "config.yaml", *a], cwd=here, capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr
+    return out.stdout
+
+
 def ok(r, what):
     assert r.get("code") == 0, (what, r)
     print("  OK", what)
@@ -227,6 +240,60 @@ assert call("POST", "/api/v1/reports", {"kind": "report", "target_type": "user",
 assert call("POST", "/api/v1/reports", {"kind": "appeal", "target_type": "other", "target": "",
                                          "reason": "other", "detail": "短"}, token=ta)["code"] == 40000
 print("  OK invalid reports rejected")
+
+# ---- 管理後台 ----
+assert call("GET", "/api/v1/admin/overview", token=tb)["code"] == 40310
+print("  OK non-admin cannot use admin API")
+ok(call("POST", "/api/v1/me/stats", {"items": 12}, token=tb), "report item count")
+admin_cli("admin-grant", f"t_{tag}_a")
+am = ok(call("GET", "/api/v1/admin/me", token=ta), "admin me")
+assert am["role"] == "admin", am
+ov = ok(call("GET", "/api/v1/admin/overview", token=ta), "admin overview")
+assert ov["users_total"] >= 2 and ov["items_total"] >= 12 and ov["active_today"] >= 1 and ov["reports_pending"] >= 1, ov
+ul = ok(call("GET", f"/api/v1/admin/users?q=t_{tag}", token=ta), "admin user search")
+assert ul["total"] == 2, ul
+ud = ok(call("GET", f"/api/v1/admin/users/{idb}", token=ta), "admin user detail")
+assert ud["item_count"] == 12 and ud["user"]["account"] == f"t_{tag}_b" and ud["reports_against"] >= 1, ud
+ok(call("PUT", f"/api/v1/admin/users/{idb}/note", {"note": "測試註記"}, token=ta), "admin note")
+# VIP 申請審核
+ok(call("POST", "/api/v1/me/vip-request", {"note": "B 想要 VIP"}, token=tb), "B vip request")
+vr = ok(call("GET", "/api/v1/admin/vip-requests", token=ta), "admin vip requests")
+rid = next(v["id"] for v in vr["items"] if v["user_id"] == idb)
+ok(call("POST", f"/api/v1/admin/vip-requests/{rid}", {"approve": True, "days": 7, "note": "ok"}, token=ta), "admin approve vip")
+assert call("POST", f"/api/v1/admin/vip-requests/{rid}", {"approve": True, "days": 7}, token=ta)["code"] == 40000
+assert ok(call("GET", "/api/v1/me", token=tb), "B me vip")["vip"] is True
+ok(call("POST", f"/api/v1/admin/users/{idb}/vip", {"revoke": True}, token=ta), "admin revoke vip")
+assert ok(call("GET", "/api/v1/me", token=tb), "B me no vip")["vip"] is False
+# 封鎖 / 解除
+assert call("POST", f"/api/v1/admin/users/{idb}/block", {"blocked": True, "reason": ""}, token=ta)["code"] == 40000
+assert call("POST", f"/api/v1/admin/users/{ida}/block", {"blocked": True, "reason": "x"}, token=ta)["code"] == 40000
+ok(call("POST", f"/api/v1/admin/users/{idb}/block", {"blocked": True, "reason": "測試封鎖"}, token=ta), "admin block")
+assert call("GET", "/api/v1/me", token=tb)["code"] == 40103
+assert login(f"t_{tag}_b")["code"] == 40300
+print("  OK blocked user signed out and cannot log in")
+ok(call("POST", f"/api/v1/admin/users/{idb}/block", {"blocked": False, "reason": ""}, token=ta), "admin unblock")
+r = login(f"t_{tag}_b")
+assert r["code"] == 0, r
+tb = r["data"]["access_token"]
+print("  OK unblocked user can log in again")
+# 群組、統計、檢舉處理、操作紀錄
+ok(call("GET", "/api/v1/admin/groups", token=ta), "admin groups")
+for per in ("day", "week", "month"):
+    st = ok(call("GET", f"/api/v1/admin/stats?period={per}", token=ta), f"admin stats {per}")
+    last = st["buckets"][-1]
+    assert last["new_users"] >= 2 and last["logins"] >= 1 and last["active"] >= 1, (per, last)
+    assert last["new_vip"] >= 1, (per, last)
+rp = ok(call("GET", "/api/v1/admin/reports", token=ta), "admin reports")
+mine = next(x for x in rp["items"] if x["reporter_id"] == ida)
+assert mine["target_user_id"] == idb, mine
+ok(call("POST", f"/api/v1/admin/reports/{mine['id']}", {"status": "resolved", "reply": "已警告對方"}, token=ta), "admin handle report")
+my = ok(call("GET", "/api/v1/reports/mine", token=ta), "my reports")
+assert my["items"][0]["status"] == "resolved" and my["items"][0]["reply"] == "已警告對方", my
+au = ok(call("GET", "/api/v1/admin/audit", token=ta), "admin audit")
+assert any(a["action"] == "block" and a["target_id"] == idb for a in au["items"]), au
+admin_cli("admin-revoke", f"t_{tag}_a")
+assert call("GET", "/api/v1/admin/me", token=ta)["code"] == 40310
+print("  OK admin API")
 
 # ---- 刪除帳號（B）----
 assert call("DELETE", "/api/v1/me", {"password": "WrongPass999"}, token=tb)["code"] == 40106

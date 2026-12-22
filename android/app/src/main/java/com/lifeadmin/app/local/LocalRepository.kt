@@ -24,6 +24,9 @@ class LocalRepository(context: Context, val userId: Long) {
 
     fun close() = helper.close()
 
+    /** 物品總數（回報後台統計用，只送數量） */
+    suspend fun countItems(): Int = io { db.rawQuery("SELECT COUNT(*) FROM items", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 } }
+
     /** 這個帳號的物品用到的所有照片檔名（刪除帳號時一併刪除） */
     suspend fun allPhotoNames(): List<String> = io {
         val out = mutableListOf<String>()

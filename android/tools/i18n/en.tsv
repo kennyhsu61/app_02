@@ -1,0 +1,868 @@
+無法連線到伺服器，請檢查網路	Cannot connect to the server. Please check your network.
+伺服器錯誤 ({0})	Server error ({0})
+伺服器回應格式錯誤	Invalid server response
+安全驗證中…	Verifying…
+登入中…	Signing in…
+建立帳號中…	Creating account…
+未知錯誤	Unknown error
+手機的指紋資料已變更，基於安全請用密碼登入後重新設定指紋	Your phone's fingerprints have changed. For security, sign in with your password and set up fingerprint again.
+本機指紋金鑰已遺失，請用密碼登入後重新設定	The fingerprint key on this phone is missing. Sign in with your password and set it up again.
+指紋登入	Fingerprint sign-in
+指紋解鎖	Fingerprint unlock
+個人生活管家	Life Admin
+請先登入	Please sign in first
+設定指紋登入	Set up fingerprint sign-in
+請使用已登錄在手機的指紋	Use a fingerprint registered on this phone
+我的手機	My phone
+家庭	Family
+親友	Relatives
+朋友	Friends
+其他	Other
+使用	Use
+補充	Restock
+食物	Food
+衣服	Clothes
+鞋子	Shoes
+藥品	Medicine
+電子設備	Electronics
+穿戴物品	Accessories
+用完即消失	Single use
+每使用一次扣數量，例如：罐頭、飲料	Each use deducts one, e.g. canned food, drinks
+可使用 N 次	Multiple uses
+每一份可使用多次，例如：奶粉一罐 40 匙、藥一盒 30 顆	Each unit can be used several times, e.g. a can of formula = 40 scoops, a box of pills = 30 tablets
+可重複使用	Reusable
+例如：衣服、鞋子；最後可標記損壞或丟棄	e.g. clothes, shoes; can later be marked broken or discarded
+使用中	In use
+已用完	Used up
+已損壞	Broken
+已丟棄	Discarded
+已送人	Given away
+帽子	Hat
+外套	Jacket
+上衣	Top
+褲子 / 裙子	Pants / Skirt
+個	pcs
+剩 {0} {1}	{0} {1} left
+剩 {0} 次	{0} uses left
+（約 {0} {1}）	 (about {0} {1})
+已使用 {0} 次	Used {0} times
+補貨	Restock
+損壞	Broken
+丟棄	Discard
+送人	Give away
+用完	Used up
+恢復使用	Restored
+行程	Event
+工作 / 待辦	Task / To-do
+已結束	Ended
+全部	All
+丟棄一批	Discarded a batch
+（{0} 到期）	 (expires {0})
+原有庫存	Existing stock
+用完 / 丟棄 / 其他	Used up / Discarded / Other
+穿搭	Outfits
+到期提醒	Expiry reminders
+食物、藥品等到期前 1 個月、1 週、1 天提醒	Reminders 1 month, 1 week and 1 day before food, medicine, etc. expire
+環保鞋底提醒	Eco-sole reminders
+環保鞋底的鞋子太久沒穿時提醒（約每月一次）	Reminds you when eco-sole shoes haven't been worn for a long time (about once a month)
+行事曆提醒	Calendar reminders
+行程與工作提醒	Event and task reminders
+訊息	Messages
+好友與群組的新訊息	New messages from friends and groups
+補貨提醒	Restock reminders
+數量低於設定值時提醒補貨	Reminds you to restock when the quantity falls below your setting
+共享物品	Shared items
+群組成員使用或補充你共享的物品	Group members used or restocked your shared items
+👟 記得穿「{0}」	👟 Remember to wear “{0}”
+這雙是環保鞋底，已經 {0} 天沒穿了。環保鞋底太久沒穿會水解脆化，記得穿一下喔！	These eco-sole shoes haven't been worn for {0} days. Eco soles become brittle through hydrolysis if left unworn too long — wear them soon!
+🛒 該補貨了：{0}	🛒 Time to restock: {0}
+{0}，已低於你設定的補貨提醒數量。	{0} — below your restock reminder level.
+已在 {0} 過期（{1} 天前），請盡快處理。	Expired on {0} ({1} days ago). Please deal with it soon.
+今天（{0}）到期！	Expires today ({0})!
+將在 {0} 天後（{1}）到期。	Expires in {0} days ({1}).
+\n存放位置：{0}	\nStorage: {0}
+已過期	expired
+快到期了	expiring soon
+M/d（全天）	M/d '(all day)'
+使用了	used
+補充了	restocked
+💬 {0} 則未讀訊息	💬 {0} unread messages
+找不到本機指紋金鑰	Fingerprint key not found on this phone
+此裝置不支援指紋辨識	This device does not support fingerprint recognition
+指紋辨識暫時無法使用	Fingerprint recognition is temporarily unavailable
+手機尚未登錄指紋，請先到系統設定新增指紋	No fingerprints registered. Please add one in system settings first.
+需要系統安全性更新才能使用指紋	A system security update is required to use fingerprint
+此裝置無法使用強度足夠的指紋辨識	This device has no sufficiently secure fingerprint recognition
+指紋驗證失敗 {0} 次	Fingerprint verification failed {0} times
+指紋驗證未回傳金鑰	Fingerprint verification returned no key
+取消	Cancel
+物品・到期・穿搭・行事曆・家人共享	Items · Expiry · Outfits · Calendar · Family sharing
+隱藏	Hide
+顯示	Show
+此裝置尚未設定指紋登入，請先用帳號密碼登入後到「設定」開啟	Fingerprint sign-in isn't set up on this phone. Sign in with your password, then turn it on in Settings.
+指紋驗證中…	Verifying fingerprint…
+登入	Sign in
+帳號	Account
+密碼	Password
+記住帳號	Remember account
+還沒有帳號？立即註冊	No account? Sign up now
+註冊會員	Sign up
+返回	Back
+帳號 *	Account *
+4~20 碼英文、數字或底線	4–20 letters, digits or underscores
+必填，可用於找回帳號	Required; used to recover your account
+電話（選填）	Phone (optional)
+暱稱（選填，好友看到的名字）	Nickname (optional, shown to friends)
+密碼 *	Password *
+8~64 碼，需同時包含英文字母與數字，且不可包含帳號	8–64 characters with both letters and digits; must not contain the account name
+再輸入一次密碼 *	Confirm password *
+兩次密碼不一致	Passwords do not match
+建立帳號	Create account
+此裝置的指紋已變更或失效，請改用密碼登入	Fingerprints on this phone have changed or expired. Please sign in with your password.
+歡迎回來，{0}	Welcome back, {0}
+點一下以指紋解鎖	Tap to unlock with fingerprint
+改用帳號密碼登入	Sign in with password instead
+要開啟指紋登入嗎？	Turn on fingerprint sign-in?
+開啟後可用指紋快速登入，也可用指紋解鎖 APP（沒有網路也能用）。之後也可以在「設定」開啟或關閉。	You can then sign in quickly and unlock the app with your fingerprint (works offline too). You can turn it on or off later in Settings.
+開啟指紋登入	Turn on fingerprint sign-in
+設定中…	Setting up…
+已開啟指紋登入	Fingerprint sign-in is on
+先跳過	Skip for now
+{0} 年 {1} 月	{1}/{0}
+日	S
+一	M
+二	T
+三	W
+四	T
+五	F
+六	S
+ 個人   	 Personal
+ 群組   	 Group
+ 物品到期	 Item expiry
+今天	Today
+個人	Personal
+📡 目前離線，群組行事曆暫時無法顯示	📡 Offline — group calendars can't be shown right now
+這天沒有安排，點右下角「＋」新增行程或工作	Nothing planned. Tap “＋” at the bottom right to add an event or task
+到期物品	Expiring items
+新增行程	New event
+已加入「{0}」行事曆，成員都看得到	Added to the “{0}” calendar; all members can see it
+全天	All day
+👥 {0} · {1} 建立	👥 {0} · created by {1}
+不提醒	No reminder
+開始時	At start
+10 分鐘前	10 minutes before
+30 分鐘前	30 minutes before
+1 小時前	1 hour before
+3 小時前	3 hours before
+1 天前	1 day before
+1 週前	1 week before
+新增	Add
+編輯	Edit
+行事曆	Calendar
+👥 {0}（群組共用）	👥 {0} (shared with group)
+個人（只有自己看得到）	Personal (only you can see it)
+👥 {0} 共用行事曆	👥 {0} shared calendar
+標題 *	Title *
+日期	Date
+開始	Start
+結束	End
+提醒	Reminder
+地點	Location
+備註	Note
+刪除	Delete
+儲存	Save
+確定	OK
+類型	Type
+時間	Time
+建立者	Creator
+只有建立者或群組建立者可以修改	Only the creator or the group owner can edit
+標記為未完成	Mark as not done
+標記為完成	Mark as done
+關閉	Close
+指紋錯誤次數過多，手機已暫時鎖定指紋辨識，請約 30 秒後再試	Too many fingerprint attempts. Fingerprint is temporarily locked; try again in about 30 seconds.
+指紋錯誤次數過多，請先用手機螢幕密碼解鎖一次即可恢復	Too many fingerprint attempts. Unlock your phone with its screen lock once to restore it.
+手機尚未登錄指紋，請先到手機設定新增指紋	No fingerprints registered. Please add one in your phone's settings first.
+指紋驗證失敗太多次，請確認使用的是已登錄在手機的指紋	Too many failed fingerprint attempts. Make sure you use a fingerprint registered on this phone.
+{0}（約 {1} 分鐘後再試）	{0} (try again in about {1} min)
+發生錯誤：{0}	Error: {0}
+處理中…	Processing…
+已過期 {0} 天	Expired {0} days ago
+今天到期	Expires today
+{0} 天後到期	Expires in {0} days
+到期 {0}	Expires {0}
+清除	Clear
+物品資料	Item details
+更多	More
+標記為「{0}」	Mark as “{0}”
+刪除物品	Delete item
+找不到此物品	Item not found
+環保鞋底	Eco sole
+最後使用：{0}	Last used: {0}
+⚠️ 已經 {0} 天沒穿了！環保鞋底太久沒穿會水解脆化，請穿一下（穿完按「今天穿了」）	⚠️ Not worn for {0} days! Eco soles become brittle if left unworn too long — please wear them (then tap “Wore today”)
+建立	Create
+建立後	created
+上次穿後	last worn
+👟 環保鞋底：{0}至今 {1} 天，超過 {2} 天會提醒	👟 Eco sole: {1} days since {0}; you'll be reminded after {2} days
+已記錄使用一次	Recorded one use
+今天穿了	Wore today
+使用一次	Use once
+使用多份	Use several
+恢復為使用中	Restore to in use
+＋ 補貨 / 新增數量（可填新的有效期限）	＋ Restock / add quantity (new expiry date optional)
+🔗 共享中	🔗 Shared
+（群組載入中…）	(loading groups…)
+群組：	Groups:
+尚有變更未上傳，連上網路後會自動同步	Some changes haven't been uploaded yet; they'll sync automatically when you're online
+變更群組	Change groups
+已停止共享	Sharing stopped
+停止共享	Stop sharing
+與家人朋友共享	Share with family & friends
+選擇群組後，群組成員就能看到這件物品（只能看，不能修改；你可以隨時停止共享）	After you pick groups, their members can see this item (view only; you can stop sharing at any time)
+共享到群組…	Share to groups…
+詳細資料	Details
+品牌	Brand
+使用方式	Usage type
+（每{0} {1} 次）	 ({1} uses per {0})
+數量	Quantity
+購買日期	Purchase date
+製造日期	Manufacture date
+保固到期	Warranty expires
+有效期限	Expiry date
+購買地點	Place of purchase
+存放位置	Storage location
+（見照片）	(see photo)
+存放位置照片	Storage location photo
+價格	Price
+低於 {0}	Below {0}
+附註	Note
+建立時間	Created
+庫存批次（{0}）	Stock batches ({0})
+使用時會先扣最早到期的那一批	The batch that expires first is used first
+購於 {0}	Bought {0}
+無期限	No expiry
+已過期 {0}	Expired {0}
+{0} 到期	Expires {0}
+使用紀錄（{0}）	Usage history ({0})
+尚無紀錄	No records yet
+確定要刪除「{0}」及所有使用紀錄嗎？	Delete “{0}” and all of its usage history?
+\n（也會停止共享）	\n(Sharing will also stop)
+「{0}」將移到「已結束」清單，之後也可以恢復。	“{0}” will move to the “Ended” list. You can restore it later.
+使用幾次	How many uses
+使用多少{0}	How many {0} to use
+已補貨 {0} {1}	Restocked {0} {1}
+，有效期限 {0}	, expiry {0}
+這一批：{0} {1}	This batch: {0} {1}
+有效期限：	Expiry date:
+未設定	Not set
+購買日期：{0}	Purchase date: {0}
+購買地點：{0}	Place of purchase: {0}
+價格：\$	Price: \$
+備註：{0}	Note: {0}
+修改資訊	Edit details
+丟棄這一批	Discard this batch
+修改這一批的有效期限	Edit this batch's expiry date
+已更新補貨資訊	Restock details updated
+將扣除 {0} {1}	Will deduct {0} {1}
+，並留下紀錄。	 and keep a record.
+已共享到 {0} 個群組	Shared to {0} group(s)
+有效期限 {0}	Expiry {0}
+修改補貨資訊	Edit restock details
+保固到期日	Warranty expiry date
+這一批已用完，只會修改紀錄	This batch is used up; only the record will be changed
+補多少{0}	How many {0} to add
+這批的保固到期日	Warranty expiry for this batch
+這批的有效期限	Expiry date for this batch
+不同有效期限會分批記錄，使用時先扣最早到期的	Different expiry dates are kept as separate batches; the earliest one is used first
+共享到群組	Share to groups
+你還沒有加入任何群組。請先到「社群 → 群組」建立群組（例如：家庭）。	You haven't joined any groups yet. First create one under “Social → Groups” (e.g. Family).
+{0}（{1} 人）	{0} ({1} members)
+無法讀取照片	Can't read the photo
+找不到剛拍的照片，請再拍一次	Couldn't find the photo you just took. Please try again.
+沒有取得照片，請再拍一次	No photo received. Please try again.
+找不到可用的相機 APP	No camera app found
+需要相機權限才能拍照	Camera permission is required to take photos
+請輸入名稱	Please enter a name
+數量格式錯誤	Invalid quantity
+份	unit
+請輸入每{0}可使用幾次	Please enter how many uses per {0}
+📷 拍照	📷 Take photo
+🖼 選照片	🖼 Choose photo
+移除	Remove
+新增物品	New item
+編輯物品	Edit item
+分類	Category
+大類別	Category
+細類	Subcategory
+新增細類	Add subcategory
+👟 環保鞋底	👟 Eco sole
+環保鞋底太久沒穿會水解脆化，超過 1 個月沒穿會跳出警告提醒你	Eco soles become brittle if left unworn too long. You'll get a warning after 1 month without wearing them.
+基本資料	Basic info
+名稱 *	Name *
+Size / 規格	Size / Spec
+（依庫存批次）	 (from stock batches)
+此物品已分批記錄，請在物品頁的「庫存批次」修改各批的有效期限	This item has stock batches. Edit each batch's expiry date under “Stock batches” on the item page.
+到期前 1 個月、1 週、1 天會跳出通知	You'll be notified 1 month, 1 week and 1 day before expiry
+數量與使用方式	Quantity & usage
+單位	Unit
+每{0}可使用幾次 *（例：奶粉一罐 40 匙）	Uses per {0} * (e.g. 40 scoops per can of formula)
+目前剩餘次數	Uses remaining
+剩餘次數低於多少時提醒補貨（選填）	Remind me to restock when uses fall below (optional)
+數量低於多少時提醒補貨（選填）	Remind me to restock when quantity falls below (optional)
+存放位置（例：冰箱冷凍、衣櫃左）	Storage location (e.g. freezer, left side of closet)
+可拍下存放的櫃子 / 抽屜，之後找東西更方便	Take a photo of the cabinet / drawer to find things more easily later
+儲存中…	Saving…
+此細類已存在	This subcategory already exists
+件	pcs
+雙	pair
+盒	box
+台	unit
+新增「{0}」細類	Add a “{0}” subcategory
+細類名稱	Subcategory name
+在穿搭頁的位置	Position on the outfit page
+不參與穿搭	Not used in outfits
+搜尋名稱、品牌、存放位置	Search name, brand, storage
+🧾 紀錄	🧾 Records
+還沒有物品，點右下角「＋」新增第一筆吧	No items yet. Tap “＋” at the bottom right to add your first one
+找不到符合的物品	No matching items
+生活管家	Life Admin
+我的物品	My items
+社群	Social
+嗨，{0}	Hi, {0}
+設定	Settings
+首頁	Home
+物品	Items
+加好友	Add friend
+你開啟了一個好友邀請連結。\n確定要接受並加對方為好友嗎？\n（只接受你認識的人傳來的 QR Code）	You opened a friend invite link.\nAccept and add this person as a friend?\n(Only accept QR codes from people you know)
+你和 {0} 已經是好友了	You and {0} are already friends
+已和 {0} 成為好友！	You're now friends with {0}!
+接受	Accept
+好	OK
+⚠️ 環保鞋底該穿了	⚠️ Time to wear your eco-sole shoes
+以下鞋子超過 1 個月沒穿，環保鞋底太久沒穿會水解脆化（鞋底變黏、龜裂、剝落）：	These shoes haven't been worn for over a month. Eco soles left unworn become brittle through hydrolysis (sticky, cracked or peeling soles):
+• {0}（{1} 天）	• {0} ({1} days)
+今天穿	Worn today
+知道了	Got it
+本月購買花費：\${0}	Spent this month: \${0}
+⏰ 即將到期（30 天內）	⏰ Expiring soon (within 30 days)
+目前沒有快到期的物品 👍	Nothing is expiring soon 👍
+👟 環保鞋底該穿了	👟 Eco-sole shoes to wear
+🛒 該補貨了	🛒 Time to restock
+📅 今天	📅 Today
+今天沒有安排行程	No events today
+✅ 未完成的工作	✅ Open tasks
+(未命名)	(untitled)
+共享中	Shared
+還沒有衣服或鞋子。\n新增「衣服」（細類選帽子、上衣、外套、褲子、裙子）或「鞋子」後，就能在這裡搭配。	No clothes or shoes yet.\nAdd “Clothes” (subcategory hat, top, jacket, pants or skirt) or “Shoes” to start putting outfits together here.
+新增衣服	Add clothes
+🧢 帽子	🧢 Hat
+🧥 加外套	🧥 Add jacket
+🎲 隨機	🎲 Random
+已記錄今天穿的 {0} 件	Recorded {0} items worn today
+今天穿這套	Wear this today
+儲存搭配	Save outfit
+我的搭配	My outfits
+名稱（例：上班日、週末出遊）	Name (e.g. workday, weekend trip)
+搭配 {0}	Outfit {0}
+已儲存	Saved
+刪除搭配	Delete outfit
+確定刪除「{0}」？（不會刪除衣物）	Delete “{0}”? (The clothes won't be deleted)
+{0} / {1}  ‹ 左右滑動 ›	{0} / {1}  ‹ swipe ›
+使用 / 補貨紀錄	Usage / restock records
+搜尋物品、地點、有效期限（例：2026-12）、成員	Search item, place, expiry (e.g. 2026-12), member
+還沒有任何紀錄	No records yet
+找不到符合的紀錄	No matching records
+合計花費 \${0}（共 {1} 筆）	Total spent \${0} ({1} records)
+（離線中，無法讀取會員資料）	(Offline — can't load your profile)
+安全	Security
+指紋登入 / 解鎖	Fingerprint sign-in / unlock
+已開啟（每個帳號一組，重新設定會取代舊的）	On (one per account; setting it up again replaces the old one)
+未開啟	Off
+已關閉指紋登入	Fingerprint sign-in is off
+修改密碼	Change password
+通知	Notifications
+通知權限	Notification permission
+已開啟：到期、環保鞋底、行事曆、訊息提醒	On: expiry, eco-sole, calendar and message reminders
+未開啟，將收不到到期提醒（點此開啟）	Off — you won't get expiry reminders (tap to turn on)
+立即檢查到期提醒	Check expiry reminders now
+到期前 1 個月 / 1 週 / 1 天各提醒一次	Reminds you 1 month / 1 week / 1 day before expiry
+檢查中，有需要提醒的物品會跳出通知	Checking — items that need attention will show a notification
+關於	About
+個人生活管家 v{0}	Life Admin v{0}
+個人物品存在本機（離線可用）；會員、好友、群組、訊息與共享物品存在伺服器	Your items are stored on this phone (available offline); account, friends, groups, messages and shared items are stored on the server
+伺服器：{0}	Server: {0}
+登出	Sign out
+確定要登出嗎？（手機上的物品資料會保留，下次登入同帳號即可看到）	Sign out? (Item data on this phone is kept; sign in to the same account to see it again)
+會員資料	Profile
+暱稱	Nickname
+目前密碼	Current password
+新密碼（8~64 碼英數混合）	New password (8–64 characters, letters and digits)
+再輸入一次新密碼	Confirm new password
+修改後，其他裝置會被登出	Other devices will be signed out after the change
+密碼已修改	Password changed
+修改	Change
+好友	Friends
+群組	Groups
+載入失敗	Failed to load
+（社群功能需要網路；物品與行事曆離線也能使用）	(Social features need internet; items and calendar work offline)
+重試	Retry
+還沒有對話。\n加好友或建立群組後就可以開始聊天	No conversations yet.\nAdd friends or create a group to start chatting
+（尚無訊息）	(no messages yet)
+群	G
+我的 QR Code	My QR code
+掃描加好友	Scan to add friend
+🔍 用帳號搜尋好友	🔍 Find friends by account
+好友邀請	Friend requests
+想加你為好友	wants to be your friend
+等待對方回覆	Waiting for a reply
+拒絕	Decline
+好友（{0}）	Friends ({0})
+還沒有好友。請對方出示 QR Code 讓你掃描，或讓對方掃描你的 QR Code。	No friends yet. Scan a friend's QR code, or let them scan yours.
+刪除好友	Remove friend
+確定刪除好友「{0}」？	Remove friend “{0}”?
+掃描好友的 QR Code	Scan a friend's QR code
+我的好友 QR Code	My friend QR code
+請對方用「掃描加好友」掃描（{0}:{1} 後失效）	Ask them to scan it with “Scan to add friend” (expires at {0}:{1})
+已失效	Expired
+重新產生	Regenerate
+用帳號加好友	Add friend by account
+輸入對方完整帳號	Enter their full account name
+搜尋	Search
+這是你	That's you
+已是好友	Already friends
+已成為好友！	You're now friends!
+已送出邀請，等待對方接受	Request sent; waiting for them to accept
+還沒有群組。\n建立「家庭」、「親友」、「朋友」等群組，就能共享物品與聊天	No groups yet.\nCreate groups such as “Family”, “Relatives” or “Friends” to share items and chat
+建立群組	Create group
+{0} · {1} 人	{0} · {1} members
+ · 我建立的	 · created by me
+修改群組	Edit group
+群組名稱	Group name
+加入成員（好友）	Add members (friends)
+（目前沒有好友，可之後再加入）	(No friends yet; you can add members later)
+💬 群組聊天	💬 Group chat
+📦 共享物品	📦 Shared items
+成員	Members
+＋ 加入成員	＋ Add members
+（我）	 (me)
+確定把「{0}」移出群組？	Remove “{0}” from the group?
+解散後群組訊息與共享關聯都會刪除（物品本身不受影響）。確定解散「{0}」？	Disbanding deletes the group's messages and sharing links (the items themselves are not affected). Disband “{0}”?
+解散群組	Disband group
+退出後，你共享到此群組的物品也會停止共享到這個群組。確定退出？	After leaving, items you shared to this group will no longer be shared with it. Leave?
+退出群組	Leave group
+確認	Confirm
+加入成員	Add members
+所有好友都已在群組中，或你還沒有好友	All your friends are already in the group, or you have no friends yet
+加入	Add
+{0} 的共享物品	{0}'s shared items
+👥 全部群組	👥 All groups
+全部類別	All categories
+目前沒有共享物品。\n在物品頁面點「共享到群組」，群組成員就能看到	No shared items yet.\nTap “Share to groups” on an item page so group members can see it
+我的	Mine
+擁有者	Owner
+類別	Category
+剩餘	Remaining
+狀態	Status
+庫存批次	Stock batches
+更新時間	Updated
+這是你的物品，請到「物品」頁使用或補貨，成員也會看到紀錄。	This is your item. Use or restock it on the “Items” page; members will see the records too.
+➖ 使用	➖ Use
+➕ 補充	➕ Restock
+會記錄是你做的，並同步到 {0} 的手機	This will be recorded under your name and synced to {0}'s phone
+增減紀錄	Change history
+還沒有紀錄	No records yet
+（擁有者手機尚未同步）	(owner's phone hasn't synced yet)
+已記錄使用	Use recorded
+已記錄補充	Restock recorded
+補充多少{0}	How many {0} to add
+備註（選填）	Note (optional)
+輸入訊息	Type a message
+傳送	Send
+載入更早的訊息	Load earlier messages
+茶	Tea
+咖啡	Coffee
+肉類	Meat
+海鮮	Seafood
+蔬菜	Vegetables
+水果	Fruit
+乳製品	Dairy
+奶粉	Formula / milk powder
+米麵	Rice & noodles
+零食	Snacks
+飲料	Drinks
+調味料	Seasoning
+罐頭	Canned food
+冷凍食品	Frozen food
+襯衫	Shirt
+褲子	Pants
+裙子	Skirt
+洋裝	Dress
+內衣	Underwear
+襪子	Socks
+運動鞋	Sneakers
+休閒鞋	Casual shoes
+皮鞋	Leather shoes
+高跟鞋	High heels
+靴子	Boots
+涼鞋 / 拖鞋	Sandals / Slippers
+處方藥	Prescription drugs
+成藥	OTC medicine
+保健食品	Supplements
+外用藥	Topical medicine
+醫療用品	Medical supplies
+手機	Phone
+電腦	Computer
+平板	Tablet
+家電	Appliances
+相機	Camera
+耳機	Headphones
+配件	Accessories
+手錶	Watch
+眼鏡	Glasses
+首飾	Jewelry
+包包	Bags
+皮帶	Belt
+圍巾	Scarf
+瓶	bottle
+罐	can
+包	pack
+支	stick
+條	piece
+組	set
+帳號需為 4~20 碼英文、數字或底線	Account must be 4–20 letters, digits or underscores
+密碼需 8~64 碼，且同時包含英文字母與數字	Password must be 8–64 characters and include both letters and digits
+密碼不可包含帳號	Password must not contain the account name
+請輸入正確的 E-Mail	Please enter a valid e-mail
+電話格式錯誤（6~20 碼數字，可含 + 與 -）	Invalid phone number (6–20 digits; + and - allowed)
+暱稱最多 20 個字	Nickname can be at most 20 characters
+此 E-Mail 已被註冊	This e-mail is already registered
+此帳號已被註冊	This account is already registered
+登入失敗次數過多，帳號暫時鎖定	Too many failed sign-ins; the account is temporarily locked
+此 E-Mail 已被其他帳號使用	This e-mail is used by another account
+目前密碼錯誤	Current password is incorrect
+指紋驗證失敗次數過多，請稍後再試或改用密碼登入	Too many failed fingerprint attempts. Try again later or sign in with your password.
+指紋名稱需為 1~20 個字	Fingerprint name must be 1–20 characters
+公鑰格式錯誤	Invalid public key
+指紋名稱重複，請換一個名稱	Fingerprint name already used; please choose another
+找不到此指紋設定	Fingerprint setting not found
+對方不是你的好友	This person is not your friend
+QR Code 無效或已過期，請對方重新產生	QR code is invalid or expired. Ask them to generate a new one.
+不能加自己為好友	You can't add yourself as a friend
+QR Code 無效或已過期	QR code is invalid or expired
+請輸入完整帳號	Please enter the full account name
+找不到此帳號	Account not found
+你們已經是好友了	You're already friends
+群組名稱需為 1~20 個字	Group name must be 1–20 characters
+只能把好友加入群組	Only friends can be added to a group
+只有群組建立者可以執行此操作	Only the group owner can do this
+建立者不能退出群組，如不再使用請解散群組	The owner can't leave the group; disband it if it's no longer needed
+只有群組建立者可以移除成員	Only the group owner can remove members
+請輸入標題（100 字以內）	Please enter a title (up to 100 characters)
+地點或備註太長	Location or note is too long
+結束時間不能早於開始時間	End time can't be earlier than start time
+時間範圍錯誤	Invalid time range
+你不在這個群組	You're not in this group
+此行程已被刪除	This event has been deleted
+只有建立者或群組建立者可以刪除	Only the creator or the group owner can delete
+訊息最多 1000 個字	Messages can be at most 1000 characters
+對方已不是你的好友，無法傳送訊息	This person is no longer your friend; you can't send messages
+請求格式錯誤	Invalid request
+安全驗證失敗或已過期，請重試	Security check failed or expired; please try again
+驗證挑戰無效或已過期，請重試	Verification challenge is invalid or expired; please try again
+帳號或密碼錯誤	Incorrect account or password
+登入已逾時	Session timed out
+登入狀態已失效，請重新登入	Your session has expired; please sign in again
+指紋驗證失敗	Fingerprint verification failed
+帳號已停用	Account disabled
+沒有權限	Permission denied
+資料不存在	Data not found
+此裝置的指紋登入已失效，請用帳號密碼登入後重新設定	Fingerprint sign-in on this phone is no longer valid. Sign in with your password and set it up again.
+伺服器錯誤	Server error
+服務暫時無法使用	Service temporarily unavailable
+API 不存在	API not found
+請使用 HTTPS 連線	Please connect via HTTPS
+請求過於頻繁，請稍後再試	Too many requests; please try again later
+照片太大，請重新拍攝或選擇較小的照片	Photo is too large; please retake it or choose a smaller one
+物品資料格式錯誤	Invalid item data
+請至少選擇一個群組	Please select at least one group
+只能共享到你所在的群組	You can only share to groups you're in
+照片格式錯誤或太大	Photo format is invalid or too large
+此物品已停止共享	This item is no longer shared
+數量或內容格式錯誤	Invalid quantity or content
+有效期限格式錯誤	Invalid expiry date
+點選切換語言（APP 會重新啟動）	Tap to change language (the app will restart)
+已使用完	Used up
+✔ 已使用完（直接結束此物品）	✔ Used up (finish this item now)
+「{0}」剩餘的 {1} 將歸零，並移到「已結束」清單（之後補貨可恢復）。	The remaining {1} of “{0}” will be set to zero and moved to the “Ended” list (restocking restores it).
+已標記為已使用完	Marked as used up
+男	Male
+女	Female
+不填	Not specified
+國小	Elementary school
+國中	Junior high school
+高中 / 高職	High school / Vocational
+專科	Junior college
+大學	Bachelor's degree
+碩士	Master's degree
+博士	Doctorate
+頭像已更新	Profile photo updated
+身高格式錯誤	Invalid height
+體重格式錯誤	Invalid weight
+個人資訊已儲存	Personal info saved
+個人資訊	Personal info
+頭像好友與群組成員看得到	Friends and group members can see your profile photo
+個人資料	Personal details
+以下資料只有你自己看得到	Only you can see the details below
+生日	Birthday
+{0} 歲	{0} years old
+性別	Gender
+身高（公分）	Height (cm)
+體重（公斤）	Weight (kg)
+過輕	underweight
+正常	normal
+過重	overweight
+肥胖	obese
+血型	Blood type
+學歷	Education
+職業	Occupation
+自我介紹	About me
+編輯個人資訊	Edit personal info
+生日格式錯誤	Invalid birthday
+身高需在 30~260 公分之間	Height must be between 30 and 260 cm
+體重需在 2~400 公斤之間	Weight must be between 2 and 400 kg
+個人資料內容太長	Personal details are too long
+AI 模擬穿搭尚未啟用	AI outfit preview is not enabled yet
+今天的 AI 模擬穿搭次數已用完，明天再試	You've used all of today's AI outfit previews. Try again tomorrow
+✨ AI 模擬穿搭	✨ AI outfit preview
+✨ AI 模擬穿搭（尚未啟用）	✨ AI outfit preview (not enabled)
+✨ AI 模擬穿搭（今天剩 {0} 次）	✨ AI outfit preview ({0} left today)
+AI 模擬穿搭	AI outfit preview
+AI 會畫出一位和你體型相近的虛構模特兒，穿上目前選的這套衣服，讓你看大概的搭配效果。	AI draws a fictional model with a body shape similar to yours, wearing the outfit you've selected, so you can see roughly how it looks together.
+會傳送給 Google Gemini 的資料：\n• 個人資料中的性別、年齡、身高、體重\n• 選中衣物的照片與名稱\n\n不會傳送你本人的照片、姓名或帳號。	Data sent to Google Gemini:\n• Gender, age, height and weight from your profile\n• Photos and names of the selected clothes\n\nYour own photo, name and account are never sent.
+每人每天可生成 {0} 次；同一套搭配生成過會保存在手機，再看不會扣次數。	You can generate {0} per day. Results are saved on your phone, so viewing the same outfit again doesn't use a preview.
+提示：到「設定 → 編輯個人資訊」填寫性別、身高、體重，結果會更接近你的身形。	Tip: fill in gender, height and weight in Settings → Edit profile for a closer match to your body shape.
+同意並生成	Agree and generate
+AI 生成中…	Generating…
+大約需要 10～40 秒，請勿離開此頁	This takes about 10–40 seconds. Please stay on this page
+這是 AI 產生的示意圖，只供參考大概的搭配效果，衣物細節和實際穿起來可能不同。	This is an AI-generated illustration for a rough idea only. Details and the real fit may differ.
+已存到相簿	Saved to gallery
+儲存失敗	Save failed
+存到相簿	Save to gallery
+重新生成	Regenerate
+AI 生成失敗，請稍後再試（不會扣次數）	AI generation failed. Please try again later (no preview was used)
+AI 服務忙碌中，請稍後再試（不會扣次數）	The AI service is busy. Please try again later (no preview was used)
+AI 無法生成這套穿搭，請換幾件衣物再試（不會扣次數）	AI couldn't generate this outfit. Try different clothes (no preview was used)
+AI 沒有產生圖片，請換幾件衣物再試（不會扣次數）	AI didn't return an image. Try different clothes (no preview was used)
+今天的 AI 模擬穿搭總量已達上限，明天再試	Today's total AI outfit preview limit has been reached. Try again tomorrow
+請選擇 1～6 件衣物	Please select 1–6 clothing items
+衣物照片格式錯誤或太大	Clothing photo is invalid or too large
+照片太大	Photo is too large
+帳號已刪除	Account deleted
+我已閱讀並同意	I have read and agree to the
+《服務條款》	Terms of Service
+👑 VIP 會員（到期 {0}）	👑 VIP member (until {0})
+👑 VIP 會員	👑 VIP member
+一般會員 · VIP 申請審核中	Regular member · VIP application under review
+一般會員	Regular member
+VIP 專屬功能：\n• ✨ AI 模擬穿搭（每天 3 次）	VIP-only features:\n• ✨ AI outfit preview (3 per day)
+已送出申請，請等候審核。審核通過後重新開啟此頁即可使用。	Your application has been sent and is under review. Once approved, reopen this page to start using it.
+送出申請後由管理員審核，通過後即可使用 VIP 功能。	After you apply, an administrator will review it. Once approved, you can use VIP features.
+申請說明（選填）	Note (optional)
+已送出 VIP 申請	VIP application sent
+申請 VIP	Apply for VIP
+刪除帳號	Delete account
+刪除後將永久移除以下資料，且無法復原：	The following data will be permanently deleted and cannot be recovered:
+• 會員資料、個人資訊與頭像\n• 好友關係、好友邀請\n• 你建立的群組（成員會失去這些群組的訊息、行事曆與共享）\n• 你共享的物品、私訊、VIP 資格\n• 這支手機上此帳號的物品資料、照片與指紋登入設定	• Account data, profile and avatar\n• Friends and friend invitations\n• Groups you created (members lose their messages, calendar and shared items)\n• Your shared items, direct messages and VIP status\n• This account's items, photos and fingerprint login on this phone
+其他手機上若也登入此帳號，會被自動登出，但那支手機上的本機物品資料需在該手機登出後手動清除。	Other phones signed in to this account will be signed out automatically, but their local item data must be cleared manually on those phones.
+我了解刪除後無法復原	I understand this cannot be undone
+請輸入密碼確認刪除帳號「{0}」。	Enter your password to confirm deleting the account {0}.
+下一步	Next
+永久刪除	Delete permanently
+檢舉違規	Report a violation
+申訴（對處置結果有異議）	Appeal (disagree with an action taken)
+使用者	User
+侵害著作權	Copyright infringement
+散布個人隱私資料	Sharing private personal data
+人身攻擊、騷擾或霸凌	Personal attacks, harassment or bullying
+詐騙或違法商品	Fraud or illegal goods
+檢舉 / 申訴	Report / Appeal
+我們會在 7 個工作天內審查；檢舉人身分不會告知被檢舉人。	We review reports within 7 business days. Your identity is never revealed to the reported person.
+對象類型	Target type
+對象（帳號、群組名稱、物品名稱等）	Target (account, group name, item name, etc.)
+原因	Reason
+說明發生的情況（時間、內容等）	Describe what happened (time, content, etc.)
+送出	Submit
+已送出，感謝你的回報	Submitted. Thank you for letting us know
+查看服務條款	View Terms of Service
+👑 AI 模擬穿搭（VIP 專屬）	👑 AI outfit preview (VIP only)
+會員	Membership
+會員等級	Membership level
+點選查看	Tap to view
+服務條款與檢舉	Terms and reports
+服務條款	Terms of Service
+版本 {0}，生效日期 {1}	Version {0}, effective {1}
+檢舉違規內容或使用者，或對處置結果提出申訴	Report content or users that break the rules, or appeal an action taken
+一、總則	1. General
+歡迎使用「個人生活管家」（以下稱本服務）。註冊或使用本服務，即表示你已閱讀、理解並同意遵守本條款。若不同意，請勿註冊或使用本服務。本服務得視需要修改本條款，重大修改會在 APP 內通知並請你重新同意。	Welcome to Life Admin (the Service). By registering or using the Service, you confirm that you have read, understood and agree to these Terms. If you do not agree, do not register or use the Service. We may update these Terms; for major changes we will notify you in the app and ask you to agree again.
+二、禁止侵害他人著作權	2. No copyright infringement
+你上傳或分享的照片、文字等內容，必須是你自己拍攝 / 創作，或已取得權利人授權。不得未經授權上傳、分享他人受著作權保護的作品（例如他人拍攝的照片、商品官方圖片、文章、插圖）。因侵權所生的法律責任由上傳者自行負擔。	Photos, text and other content you upload or share must be your own work or used with the rights holder's permission. Do not upload or share others' copyrighted works without permission (for example photos taken by others, official product images, articles or illustrations). The uploader is solely responsible for any legal liability arising from infringement.
+三、禁止散布個人隱私資料	3. No sharing of private personal data
+不得在訊息、群組、共享物品或任何內容中，未經當事人同意公開或散布他人的個人資料，包括但不限於姓名、電話、地址、身分證字號、照片、行蹤、帳號密碼及其他足以識別個人的資料。	Do not disclose or spread anyone's personal data in messages, groups, shared items or any other content without their consent, including but not limited to names, phone numbers, addresses, ID numbers, photos, whereabouts, account credentials and any other information that can identify a person.
+四、禁止人身攻擊、騷擾及霸凌	4. No personal attacks, harassment or bullying
+不得對其他使用者進行辱罵、威脅、恐嚇、歧視、性騷擾、跟蹤、惡意排擠或其他任何形式的騷擾與霸凌，也不得重複傳送對方明確表示不想接收的訊息。	Do not insult, threaten, intimidate, discriminate against, sexually harass, stalk, maliciously exclude or otherwise harass or bully other users, and do not keep sending messages to someone who has clearly said they do not want them.
+五、禁止詐騙及違法商品	5. No fraud or illegal goods
+不得利用本服務從事詐騙、冒用他人身分、散布不實資訊或誘導他人匯款，亦不得刊登、分享或交易任何違法物品，包括但不限於毒品、管制藥品、槍砲彈藥、仿冒品、贓物及其他法律禁止流通的物品。	Do not use the Service to commit fraud, impersonate others, spread false information or induce others to transfer money, and do not post, share or trade any illegal goods, including but not limited to drugs, controlled medicines, firearms and ammunition, counterfeits, stolen goods and any other items whose circulation is prohibited by law.
+六、使用者上傳內容的授權範圍	6. License for content you upload
+你上傳內容的著作權仍屬於你或原權利人。為提供服務，你同意授權本服務在必要範圍內，以非專屬、免費的方式儲存、複製、壓縮及傳送這些內容，僅用於：(1) 顯示給你本人及你選擇分享的好友或群組成員；(2) 備份與系統運作；(3) 你主動使用的功能，例如 AI 模擬穿搭會將選中的衣物照片傳送給 Google Gemini 處理。本服務不會將你的內容用於廣告或出售給第三方。你刪除內容或刪除帳號後，此授權即終止，伺服器上的資料將一併刪除。	You or the original rights holder keep the copyright to content you upload. To provide the Service, you grant us a non-exclusive, royalty-free license to store, copy, compress and transmit that content only as needed to: (1) show it to you and to the friends or group members you choose to share with; (2) back it up and operate the system; (3) run features you choose to use, for example AI outfit preview sends the selected clothing photos to Google Gemini for processing. We never use your content for advertising or sell it to third parties. This license ends when you delete the content or your account, and the data on our servers is deleted with it.
+七、平台移除違規內容的權利	7. Our right to remove violating content
+如發現或經檢舉確認內容違反本條款或法律，本服務有權不經事先通知，移除該內容、限制部分功能、暫停或終止該帳號；情節重大或涉及犯罪者，將依法配合司法或主管機關調查。	If we find, or confirm through a report, that content violates these Terms or the law, we may remove it, restrict features, or suspend or terminate the account without prior notice. In serious cases or where a crime is involved, we will cooperate with judicial or regulatory investigations as required by law.
+八、使用者申訴及檢舉流程	8. Reports and appeals
+1. 檢舉：到「設定 → 檢舉 / 申訴」，選擇對象類型（使用者、訊息、共享物品、群組或其他）與違規原因，並描述發生的情況後送出。\n2. 處理：我們會在收到後 7 個工作天內審查，必要時暫時隱藏相關內容；檢舉人身分不會告知被檢舉人。\n3. 結果：審查後依情節採取移除內容、警告、停權等處置。\n4. 申訴：若你的內容被移除或帳號被限制而有異議，可在同一頁面選擇「申訴」並說明理由，我們會重新審查並回覆結果。\n5. 請勿濫用檢舉功能，惡意或不實檢舉亦屬違規。	1. Report: go to Settings → Report / Appeal, choose the target type (user, message, shared item, group or other) and the reason, describe what happened, and submit.\n2. Review: we review within 7 business days of receipt and may temporarily hide the content if needed. Your identity is never revealed to the reported person.\n3. Outcome: depending on severity, we may remove content, issue a warning or suspend the account.\n4. Appeal: if you disagree with content removal or an account restriction, choose Appeal on the same page and explain why. We will review it again and reply.\n5. Do not abuse reporting. Malicious or false reports are also a violation.
+九、帳號刪除	9. Account deletion
+你可以隨時在「設定 → 刪除帳號」永久刪除帳號。刪除後，伺服器上的會員資料、個人資訊、頭像、好友、你建立的群組、共享物品與私訊都會刪除且無法復原；這支手機上該帳號的物品資料也會一併清除。	You can permanently delete your account at any time in Settings → Delete account. Your account data, profile, avatar, friends, groups you created, shared items and direct messages on our servers will be deleted and cannot be recovered, and this account's item data on the phone will be cleared as well.
+服務條款已更新	Terms of Service updated
+請閱讀並同意服務條款後繼續使用。	Please read and agree to the Terms of Service to continue.
+我同意	I agree
+不同意並登出	Disagree and sign out
+此功能僅限 VIP 會員使用	This feature is for VIP members only
+你已經是 VIP 會員	You are already a VIP member
+已經送出申請，請等候審核	You have already applied. Please wait for review
+請描述發生的情況（至少 5 個字）	Please describe what happened (at least 5 characters)
+密碼錯誤	Incorrect password
+請先閱讀並同意服務條款	Please read and agree to the Terms of Service first
+🖼 AI 穿搭紀錄（{0} 張）	🖼 AI outfit history ({0})
+✔ 已自動存到手機相簿（Pictures/LifeAdmin）	✔ Saved to your phone's gallery automatically (Pictures/LifeAdmin)
+全部紀錄	All history
+AI 穿搭紀錄	AI outfit history
+還沒有 AI 穿搭紀錄。\n到「穿搭」頁選好衣服，按「✨ AI 模擬穿搭」產生第一張。	No AI outfit previews yet.\nPick clothes on the Outfit tab and tap ✨ AI outfit preview to create your first one.
+圖片已遺失	Image missing
+這套穿搭	This outfit
+刪除紀錄	Delete record
+確定刪除這張 AI 穿搭圖？（已存到手機相簿的那份不受影響）	Delete this AI outfit image? (The copy in your phone's gallery is not affected)
+我的紀錄	My reports
+我的檢舉紀錄	My reports
+＋ 新增	＋ New
+還沒有檢舉或申訴紀錄	No reports or appeals yet
+申訴	Appeal
+檢舉	Report
+已處理	Resolved
+不成立	Not upheld
+審查中	Under review
+對象：{0}	Target: {0}
+原因：{0}	Reason: {0}
+處理結果：{0}	Result: {0}
+查看處理進度與結果	See progress and results
+⚠ 檢舉此群組	⚠ Report this group
+群組「{0}」的訊息	Messages in group {0}
+與「{0}」的私訊	Direct messages with {0}
+⚠ 檢舉	⚠ Report
+快速掌握快到期、需補貨的物品	See what is expiring or running low at a glance
+首頁顯示各分類的物品數量與本月購買花費，點分類會直接跳到「物品」頁並篩選該分類。	Home shows the item count of each category and this month's spending. Tap a category to open the Items tab filtered to it.
+「⏰ 即將到期（30 天內）」列出快到期的物品，點一下可看詳細資料。	“⏰ Expiring soon (within 30 days)” lists items about to expire. Tap one to see its details.
+「🛒 該補貨了」列出數量低於補貨提醒的物品；「👟 環保鞋底該穿了」可直接按「今天穿了」。	“🛒 Time to restock” lists items below their restock level. In “👟 Eco-sole shoes to wear” you can tap “Wore today” directly.
+「📅 今天」與「✅ 未完成的工作」顯示今天的行程與待辦。	“📅 Today” and “✅ Open tasks” show today's events and to-dos.
+右上角 ⚙ 進入設定，❓ 開啟本說明。	Tap ⚙ at the top right for Settings, or ❓ to open this guide.
+新增與管理物品	Adding and managing items
+記錄買了什麼、放在哪裡、何時到期	Record what you bought, where it is stored and when it expires
+到「物品」頁按右下角「＋」新增物品，先選大類別（食物、衣服、鞋子、藥品、電子設備、穿戴物品），再選細類；細類不夠用可以自己新增。	On the Items tab, tap “＋” at the bottom right to add an item. Choose a main category (Food, Clothes, Shoes, Medicine, Electronics, Wearables), then a sub-category. You can add your own sub-categories.
+可填寫品牌、名稱、Size、數量、價格、購買日期 / 地點、製造日期、有效期限、附註。	You can enter brand, name, size, quantity, price, purchase date / place, manufacture date, expiry date and notes.
+按相機圖示可拍照或從相簿選照片，照片會自動轉正並縮小。	Tap the camera icon to take a photo or pick one from the gallery. Photos are rotated upright and resized automatically.
+「存放位置」可以附照片，也能快速選用之前用過的位置，找東西更方便。	“Storage location” can have its own photo, and you can quickly pick a location you used before, so things are easier to find.
+「補貨提醒」填一個數量，剩餘數量低於它時會提醒你補貨。	Enter a number in “Restock reminder” and you will be reminded when the remaining quantity drops below it.
+物品頁上方可依分類、狀態（使用中 / 已結束等）篩選與搜尋；點物品進入詳細頁，右上角可編輯或刪除。	At the top of the Items tab you can filter by category and status (In use / Ended, etc.) and search. Tap an item to open its details; edit or delete it from the top right.
+使用物品與使用方式	Using items and usage types
+用完即消失、可使用 N 次、可重複使用	Single use, multiple uses, reusable
+新增物品時選「使用方式」：	When adding an item, choose a “Usage type”:
+・用完即消失：每次使用扣數量，例如零食、飲料。	・Single use: each use reduces the quantity, e.g. snacks or drinks.
+・可使用 N 次：一份可以用很多次，例如奶粉一罐 40 匙；使用時會扣次數。	・Multiple uses: one unit lasts for many uses, e.g. a can of formula with 40 scoops; each use reduces the remaining count.
+・可重複使用：不會消耗，只記錄使用次數，例如衣服、電子設備。	・Reusable: not consumed; only the number of uses is recorded, e.g. clothes or electronics.
+在物品詳細頁按「使用一次」或「使用多份」記錄使用。	On the item details page, tap “Use once” or “Use several” to record usage.
+「可使用 N 次」的物品可以按「✔ 已使用完」，剩餘數量與所有批次會歸零並移到「已結束」；之後補貨會自動恢復使用中。	For multiple-use items, tap “✔ Used up” to set the remaining amount and all batches to zero and move the item to “Ended”. Restocking later puts it back in use automatically.
+按右上角「⋮」可標記已用完、已損壞、已丟棄或已送人，標記錯了也能恢復；每個動作都會留下紀錄。	Use “⋮” at the top right to mark an item as Used up, Broken, Discarded or Given away. You can undo a wrong mark, and every action is recorded.
+補貨與購買紀錄	Restocking and purchase records
+每批分開記錄有效期限	Each batch keeps its own expiry date
+在物品詳細頁按「＋ 補貨 / 新增數量」，填這批的數量、有效期限、購買日期 / 地點 / 價格。	On the item details page, tap “＋ Restock / add quantity” and enter this batch's quantity, expiry date, purchase date / place and price.
+同一物品會分成多個「庫存批次」，使用時先扣最早到期的那批，物品的有效期限自動顯示最早的一批。	An item is split into “Stock batches”. Usage is taken from the batch that expires first, and the item shows the earliest expiry date automatically.
+單一批次可以修改或丟棄。	Each batch can be edited or discarded on its own.
+物品頁的「🧾 紀錄」可搜尋所有使用 / 補貨紀錄（物品、地點、有效期限、成員），並加總花費。	“🧾 Records” on the Items tab lets you search all usage / restock records (item, place, expiry date, member) and totals the spending.
+到期與環保鞋底提醒	Expiry and eco-sole reminders
+到期前 1 個月、1 週、1 天通知	Notifications 1 month, 1 week and 1 day before expiry
+有設定有效期限的物品，會在到期前 1 個月、1 週、1 天各通知一次；修改日期後會重新計算。	Items with an expiry date notify you once 1 month, 1 week and 1 day before expiry. Changing the date recalculates the reminders.
+APP 每 12 小時在背景檢查一次，手機重開機也會繼續。	The app checks in the background every 12 hours, and keeps doing so after the phone restarts.
+鞋類（運動鞋、休閒鞋、皮鞋、靴子）可勾選「環保鞋底」：超過 30 天沒穿會提醒你穿一下，避免鞋底脆化，之後每 30 天提醒一次。	Shoes (sneakers, casual shoes, leather shoes, boots) can be marked “Eco sole”: if not worn for 30 days you will be reminded to wear them so the sole does not become brittle, then again every 30 days.
+第一次使用請允許 APP 發送通知；到「設定 → 通知」可以按「立即檢查到期提醒」馬上檢查。	Allow the app to send notifications the first time. In “Settings → Notifications” you can tap “Check expiry reminders now”.
+把衣櫃裡的衣服搭成一套	Put together outfits from your wardrobe
+「穿搭」分頁會把帽子、上衣、褲 / 裙、鞋子各排成一列，左右滑動挑選；沒有資料的類別不會顯示。	The Outfits tab shows hats, tops, pants / skirts and shoes in rows; swipe left or right to choose. Categories with no items are hidden.
+上方可切換「🧢 帽子」「🧥 加外套」是否加入搭配。	At the top, toggle “🧢 Hat” and “🧥 Add jacket” to include them in the outfit.
+按「🎲 隨機」讓 APP 幫你隨機搭一套。	Tap “🎲 Random” to let the app put together a random outfit.
+喜歡的組合按「儲存搭配」，之後在「我的搭配」可快速套用或刪除。	Tap “Save outfit” for a combination you like; later apply or delete it in “My outfits”.
+按「今天穿這套」會記錄每件衣物的使用，也算環保鞋有穿到。	“Wear this today” records a use for each piece, and counts as wearing eco-sole shoes.
+AI 模擬穿搭（VIP）	AI outfit preview (VIP)
+用 AI 看這套衣服穿起來的感覺	Use AI to see how an outfit looks when worn
+在穿搭頁選好衣物後按「✨ AI 模擬穿搭」。非 VIP 會員會出現申請 VIP 的視窗。	Choose your clothes on the Outfits tab, then tap “✨ AI outfit preview”. Non-VIP members will see a VIP application window.
+APP 會把選中的衣物（有照片送照片，沒照片送名稱）和個人資訊中的性別、年齡、身高、體重送給 AI，畫出體型相近的虛構模特兒穿上這套衣服。	The app sends the selected clothes (photos if available, otherwise names) and the gender, age, height and weight from your personal info to the AI, which draws a fictional model with a similar build wearing the outfit.
+不會上傳你本人的照片；建議先到「設定 → 編輯個人資訊」填好身高、體重與性別，結果會更接近。	Your own photo is never uploaded. Fill in height, weight and gender in “Settings → Edit personal info” first for a closer result.
+每人每天可生成 3 次，生成失敗不扣次數；同一套衣服生成過，再看不扣次數，按「重新生成」才會再扣。	Each member can generate 3 times a day; failed attempts do not count. Viewing an outfit generated before is free; only “Regenerate” uses another try.
+結果會自動存到手機相簿（Pictures/LifeAdmin），也可在穿搭頁的「🖼 AI 穿搭紀錄」查看以前的紀錄。	Results are saved to the phone gallery automatically (Pictures/LifeAdmin), and past results can be viewed in “🖼 AI outfit history” on the Outfits tab.
+個人與群組的行程、工作待辦	Personal and group events and tasks
+月曆上會標示行程與物品到期日，點日期可看當天內容。	The calendar marks events and item expiry dates. Tap a date to see that day.
+按右下角「＋」新增行程，選「行程」或「工作」；工作可以打勾完成。	Tap “＋” at the bottom right to add an event or a task; tasks can be checked off when done.
+「提醒」可選開始時、10 分鐘前、1 小時前、1 天前、1 週前等。	“Reminder” can be At start, 10 minutes before, 1 hour before, 1 day before, 1 week before, and more.
+新增時可選「個人」或某個群組：群組行程所有成員都看得到、都能新增；建立者或群組建立者可修改 / 刪除，「工作」大家都能勾完成。	When adding, choose “Personal” or a group. All members can see and add group events; the creator or the group owner can edit / delete them, and anyone can check off a task.
+不同群組用不同顏色顯示，上方可篩選只看個人或某個群組。	Each group has its own color, and you can filter at the top to show only personal events or one group.
+用 QR Code 或帳號加好友	Add friends by QR code or account
+到「社群」分頁 →「好友」。	Go to the Social tab → “Friends”.
+按「我的 QR Code」讓對方掃描，掃描後立即成為好友；QR Code 10 分鐘內有效且只能用一次。	Tap “My QR code” and let the other person scan it to become friends right away. The QR code is valid for 10 minutes and can be used only once.
+按「掃描加好友」掃對方的 QR Code；用手機相機掃也會直接開啟 APP。	Tap “Scan to add friend” to scan their QR code. Scanning with the phone camera also opens the app directly.
+也可以按「🔍 用帳號搜尋好友」輸入對方完整帳號送出好友邀請，對方在「好友邀請」接受後成為好友。	You can also tap “🔍 Find friends by account”, enter their full account name and send a friend request. You become friends once they accept it in “Friend requests”.
+好友看得到你的暱稱與頭像，個人資訊的其他內容只有你自己看得到。	Friends can see your nickname and avatar; the rest of your personal info is visible only to you.
+群組與聊天	Groups and chat
+家庭、親友、朋友群組與訊息	Family, relatives and friends groups, and messages
+在「社群」分頁 →「群組」按右下角「＋」建立群組，選類型（家庭 / 親友 / 朋友 / 其他）並加入好友。	On the Social tab → “Groups”, tap “＋” at the bottom right to create a group, choose a type (Family / Relatives / Friends / Other) and add friends.
+建立者可以加入 / 移除成員、改名或解散群組；成員可以自行退出。	The creator can add / remove members, rename or disband the group; members can leave on their own.
+點群組可看成員並進入聊天室；點好友可以私訊。「訊息」分頁列出所有對話，有未讀訊息時「社群」分頁會顯示數字。	Tap a group to see its members and open the chat; tap a friend to send a private message. “Messages” lists all conversations, and the Social tab shows a count when there are unread messages.
+APP 關閉時，約每 15 分鐘檢查一次新訊息並通知你。	When the app is closed, it checks for new messages about every 15 minutes and notifies you.
+共享物品給群組	Sharing items with groups
+家人一起看庫存、一起記錄使用	Let the family see stock and record usage together
+在物品詳細頁按「共享到群組…」，選擇群組；物品資料與照片會分享給群組成員。	On the item details page, tap “Share to groups…” and choose groups; the item details and photo are shared with the members.
+共享中的物品會顯示「🔗 共享中」，可隨時「變更群組」或「停止共享」。	Shared items show “🔗 Shared”, and you can “Change groups” or “Stop sharing” at any time.
+群組成員到「社群 → 共享物品」點開物品，可以按「➖ 使用」或「➕ 補充」，系統會記錄是誰操作。	Group members can open the item in “Social → Shared items” and tap “➖ Use” or “➕ Restock”; who did it is recorded.
+擁有者的手機約 15 分鐘內（或打開物品頁時）會同步這些變動並通知你；雙方都看得到完整的增減紀錄。	The owner's phone syncs these changes within about 15 minutes (or when the Items tab is opened) and notifies you. Both sides can see the full history of changes.
+離線時的變動會先記下來，連上網路後自動補送。	Changes made offline are saved and sent automatically once you are back online.
+個人資訊與頭像	Personal info and avatar
+暱稱、身高體重、頭像等	Nickname, height, weight, avatar and more
+到「設定 → 編輯個人資訊」，可填暱稱、E-Mail、電話、生日（顯示年齡）、性別、身高、體重（顯示 BMI）、血型、學歷、職業、自我介紹。	In “Settings → Edit personal info” you can fill in nickname, e-mail, phone, birthday (shows age), gender, height, weight (shows BMI), blood type, education, occupation and an introduction.
+個人資訊只有你自己看得到；暱稱與頭像好友和同群組成員看得到。	Personal info is visible only to you; your nickname and avatar are visible to friends and fellow group members.
+頭像可拍照或從相簿選，會自動裁成正方形。	Take a photo or pick one from the gallery for your avatar; it is cropped to a square automatically.
+密碼在「設定 → 安全 → 修改密碼」修改。	Change your password in “Settings → Security → Change password”.
+登入、指紋與離線使用	Sign-in, fingerprint and offline use
+指紋快速登入，沒網路也能看物品	Quick fingerprint sign-in; view items without a connection
+註冊時 E-Mail 必填、電話選填，並須同意服務條款。	When registering, e-mail is required, phone is optional, and you must accept the Terms of Service.
+到「設定 → 安全」可設定指紋登入，每個帳號一組，重新設定會取代舊的。	Set up fingerprint sign-in in “Settings → Security”. Each account has one; setting it up again replaces the old one.
+你的物品資料存在這支手機上；已登入時不需要網路也能查看、新增物品。	Your items are stored on this phone; while signed in you can view and add items without a connection.
+好友、群組、訊息、共享物品需要連上網路。	Friends, groups, messages and shared items need an internet connection.
+密碼連續輸錯多次會暫時鎖定，請稍後再試。	Too many wrong passwords in a row lock sign-in temporarily; please try again later.
+VIP 會員	VIP membership
+申請 VIP 使用進階功能	Apply for VIP to use advanced features
+到「設定 → 會員等級」或在穿搭頁按「✨ AI 模擬穿搭」都可以申請 VIP，可填寫申請說明。	Apply for VIP in “Settings → Membership level” or by tapping “✨ AI outfit preview” on the Outfits tab. You can add a note to your application.
+申請後由管理員審核，結果會顯示在「會員等級」，包含 VIP 到期日（或永久）。	An administrator reviews the application. The result appears in “Membership level”, including the VIP expiry date (or permanent).
+目前 VIP 專屬功能：AI 模擬穿搭。	Current VIP-only feature: AI outfit preview.
+語言切換	Language
+繁體中文 / English	繁體中文 / English
+到「設定 → Language」，或在登入畫面右上角切換語言。	Switch the language in “Settings → Language” or at the top right of the sign-in screen.
+切換後 APP 會重新啟動並套用新的語言。	The app restarts to apply the new language.
+遇到違規內容或使用者時	When you run into violating content or users
+到「設定 → 檢舉 / 申訴」，選擇類型（檢舉或申訴）、對象類型、對象與原因，並說明發生的情況後送出。	In “Settings → Report / Appeal”, choose the type (report or appeal), target type, target and reason, describe what happened and submit.
+在聊天室右上角、好友清單、群組成員、群組頁與共享物品視窗也都有「檢舉」，會自動帶入對象。	“Report” is also available at the top right of chats, in the friends list, group members, group pages and the shared item window, with the target filled in automatically.
+到「設定 → 我的檢舉紀錄」可查看處理進度與管理員的回覆。	See progress and administrator replies in “Settings → My reports”.
+檢舉人身分不會告知被檢舉人；請勿惡意或不實檢舉。	The reported person is never told who reported them. Please do not file malicious or false reports.
+服務條款與刪除帳號	Terms of Service and account deletion
+使用規範與帳號刪除	Rules of use and deleting your account
+到「設定 → 服務條款」可隨時查看條款內容；條款更新時，開啟 APP 會請你重新同意。	View the terms at any time in “Settings → Terms of Service”. When the terms are updated, the app asks you to accept them again.
+設定頁最下方「刪除帳號」可以永久刪除帳號：會先列出會被刪除的資料，勾選「我了解刪除後無法復原」並輸入密碼後才會刪除。	“Delete account” at the bottom of Settings deletes your account permanently. It first lists the data that will be deleted; the account is deleted only after you check “I understand this cannot be undone” and enter your password.
+刪除後伺服器上的會員資料、好友、你建立的群組、共享物品與訊息都會刪除，這支手機上該帳號的物品資料也會一併清除，無法復原。	This deletes your member data, friends, groups you created, shared items and messages from the server, and clears that account's items on this phone. It cannot be undone.
+APP 功能說明	App guide
+全部收合	Collapse all
+全部展開	Expand all
+點選下方功能可查看使用方式。	Tap a feature below to see how to use it.
+📖 APP 功能說明	📖 App guide
+各功能的使用方式	How to use each feature

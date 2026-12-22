@@ -4,7 +4,9 @@
 APP_02/
 ├─ dist/                                     ← 打包好的 APK
 │   ├─ LifeAdmin-1.0.0-test-192.168.0.17.apk      測試版（http，連區網 192.168.0.17:8081）
-│   └─ LifeAdmin-1.0.0-release-180.176.144.69.apk 正式版（https，連 180.176.144.69:8444，只信任內建憑證）
+│   ├─ LifeAdmin-1.0.0-release-180.176.144.69.apk 正式版（https，連 180.176.144.69:8444，只信任內建憑證）
+│   ├─ LifeAdmin-Console-1.0.0-test-192.168.0.17.apk      管理後台 測試版
+│   └─ LifeAdmin-Console-1.0.0-release-180.176.144.69.apk 管理後台 正式版
 ├─ backend/                                  ← Go API 伺服器
 │   ├─ config.yaml          ★ MySQL / Redis / JWT 設定（含密碼，勿外流；範本：config.example.yaml）
 │   ├─ sql/schema.sql       ★ MySQL 資料表（life_admin）
@@ -14,6 +16,9 @@ APP_02/
 │   ├─ start-server.bat     Windows 一鍵啟動
 │   └─ cmd/{server,migrate,gencert,admin}、internal/{config,storage,security,server}
 └─ android/                                  ← Kotlin 原生 APP（Jetpack Compose）
+    ├─ app/                 會員 APP（com.lifeadmin.app）
+    ├─ admin/               管理後台 APP（com.lifeadmin.admin，用有管理權限的會員帳號登入）
+    ├─ tools/i18n/          英文翻譯：en.tsv → gen_en.py 產生 En.kt；check_tr.py 找出尚未翻譯的字串
     ├─ gradle.properties    ★ API 位址
     ├─ keystore/release.jks  正式版簽章金鑰（請備份！遺失將無法更新 APP）
     └─ keystore.properties   簽章密碼（勿提交到 Git）
@@ -39,7 +44,11 @@ APP_02/
    ```bash
    go run ./cmd/migrate -config config.yaml sql/migrate_002_vip_terms_reports.sql sql/schema.sql
    ```
-7. 管理工具（後台完成前用來審核 VIP、處理檢舉）：
+   2026-12-23 版新增管理後台，再執行一次：
+   ```bash
+   go run ./cmd/migrate -config config.yaml sql/migrate_003_admin.sql sql/schema.sql
+   ```
+7. 指令版管理工具（管理後台 APP 也能做大部分操作；**設定管理員只能用這個**）：
    ```bash
    go run ./cmd/admin -config config.yaml vip-requests              # 待審核的 VIP 申請
    go run ./cmd/admin -config config.yaml vip-approve <帳號> [天數]  # 核准（天數省略 = 永久）
@@ -48,6 +57,10 @@ APP_02/
    go run ./cmd/admin -config config.yaml vip-list                  # 目前的 VIP
    go run ./cmd/admin -config config.yaml reports [all]             # 待處理（或全部）檢舉 / 申訴
    go run ./cmd/admin -config config.yaml report-done <編號> [rejected]
+   go run ./cmd/admin -config config.yaml users <關鍵字>              # 搜尋會員
+   go run ./cmd/admin -config config.yaml admin-grant <帳號> [super]  # 設為管理後台帳號
+   go run ./cmd/admin -config config.yaml admin-revoke <帳號>         # 取消管理權限
+   go run ./cmd/admin -config config.yaml admin-list                 # 目前的管理員（kenny = super）
    ```
 
 > Windows 上 Go 若出現 `Access is denied`（寫入 `C:\Program Files\Go`），請先設定
@@ -61,7 +74,14 @@ APP_02/
 $env:JAVA_HOME="d:\AI Code\Cluade\APP_01\_toolchain\jdk\jdk-17.0.21+9"
 $env:ANDROID_HOME="d:\AI Code\Cluade\APP_01\_toolchain\sdk"
 cd android
-.\gradlew.bat assembleDebug assembleRelease
+.\gradlew.bat assembleDebug assembleRelease     # 會同時打包會員 APP（app）與管理後台（admin）
+```
+
+新增或修改畫面上的中文字串後，更新英文翻譯：
+```bash
+cd android
+python tools/i18n/check_tr.py     # 列出還沒翻譯的字串 → 加到 tools/i18n/en.tsv（中文<TAB>英文）
+python tools/i18n/gen_en.py       # 重新產生 app/.../i18n/En.kt
 ```
 
 更換伺服器 IP 時要重新產生憑證並放進 APP：
@@ -69,7 +89,7 @@ cd android
 go run ./cmd/gencert -hosts <新IP>,192.168.0.17,127.0.0.1 -out certs -days 3650
 copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 ```
-並修改 `android/app/src/main/res/xml/network_security_config.xml` 的 IP。
+並修改 `android/app/src/main/res/xml/network_security_config.xml` 的 IP。管理後台的憑證與設定在 `android/admin/src/main/res/` 下，要一起換。
 
 ## 三、功能對照
 
@@ -92,7 +112,9 @@ copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 | 21 | VIP 會員 | 設定 →「會員等級」或穿搭頁申請 VIP（可填說明），由管理員用 `cmd/admin` 審核；可設定到期天數或永久 |
 | 22 | 刪除帳號 | 設定頁最下方「刪除帳號」：先列出會刪除的資料並勾選「我了解刪除後無法復原」，再輸入密碼確認。伺服器刪除會員、個人資訊、頭像、好友、自己建立的群組、共享物品與照片、私訊、登入紀錄並登出所有裝置；手機上該帳號的物品資料庫與照片也一併清除 |
 | 23 | 服務條款 | 註冊時須勾選同意；設定頁可隨時查看。內容：總則、禁止侵害著作權、禁止散布個人隱私、禁止人身攻擊騷擾霸凌、禁止詐騙及違法商品、上傳內容授權範圍、平台移除違規內容權利、申訴及檢舉流程、帳號刪除。條款改版時（APP `Terms.VERSION` 與伺服器 `currentTermsVersion` 一起 +1），舊版會員開 APP 會被要求重新同意，不同意只能登出 |
-| 24 | 檢舉 / 申訴 | 設定 →「檢舉 / 申訴」：選類型（檢舉 / 申訴）、對象類型、對象、原因（著作權、隱私、騷擾霸凌、詐騙違法、其他）並說明，存入 `reports` 表供後台處理（每人每天 10 次） |
+| 24 | 檢舉 / 申訴 | 設定 →「檢舉 / 申訴」：選類型（檢舉 / 申訴）、對象類型、對象、原因（著作權、隱私、騷擾霸凌、詐騙違法、其他）並說明，存入 `reports` 表供後台處理（每人每天 10 次）。聊天室右上角、好友清單、群組成員、群組頁、共享物品視窗都有「檢舉」可直接帶入對象；「我的檢舉紀錄」可看處理進度與管理員回覆 |
+| 25 | 管理後台 APP | 獨立安裝（`LifeAdmin-Console-*.apk`），用具管理權限的會員帳號登入；畫面禁止截圖。**總覽**：總會員 / VIP / 群組 / 系統總物品數、今日新增與活躍、待審 VIP 與待處理檢舉、帳號與群組查詢。**會員**：搜尋（帳號、暱稱、E-Mail、ID）與篩選（VIP、VIP 待審、封鎖中、管理員），會員詳細（註冊日期、最後登入、VIP 狀態、群組狀態、好友、物品數、檢舉次數、IP、最近登入紀錄），給予 / 取消 VIP、封鎖 / 解除（封鎖會立即登出所有裝置）、管理員註記。**VIP 申請審核**（可選 30 / 90 / 365 天、永久或自訂）。**統計**：每日 / 每週 / 每月的新增會員、登入次數、重複登入會員（同期間登入 ≥2 次）、活躍與回訪會員、新增 VIP，含趨勢圖與明細。**檢舉 / 申訴**：檢視、標記已處理 / 不成立並回覆提出者、直接封鎖被檢舉帳號。所有管理操作都記錄在「管理員操作紀錄」 |
+| 26 | APP 功能說明 | 首頁右上角「❓」或設定 → 關於 →「📖 APP 功能說明」：依功能分卡片（首頁、物品、使用方式、補貨與紀錄、到期與環保鞋底提醒、穿搭、AI 模擬穿搭、行事曆、好友、群組與聊天、共享物品、個人資訊、登入與離線、VIP、語言、檢舉 / 申訴、服務條款與刪除帳號），點開看操作步驟，可全部展開 / 收合；中英文皆有 |
 | 8 | 會員登入、指紋登入（一組）、E-Mail 必填、電話選填 | Argon2id 密碼雜湊 + PoW 防機器人 + 失敗鎖定；指紋金鑰存手機安全硬體，每帳號一組（重新設定會取代舊的）；可修改會員資料與密碼 |
 | 9 | 分享給其他會員、組群組 | 群組類型：家庭 / 親友 / 朋友 / 其他；建立者可加入/移除成員、改名、解散；成員可退出 |
 | 10 | 指定物品分享給群組，存 MySQL，擁有者可隨時停止 | 物品頁「共享到群組」→ 上傳快照（含照片）到 MySQL；可變更群組或停止共享；物品數量變動會自動同步；離線時記下來，連線後補送 |
@@ -120,6 +142,16 @@ copy certs\server.crt ..\android\app\src\main\res\raw\server_cert.crt
 | POST | `/api/v1/me/vip-request` | 申請 VIP（同時只能有一筆待審） |
 | POST | `/api/v1/me/terms` | 同意目前版本的服務條款 |
 | POST | `/api/v1/reports` | 檢舉 / 申訴 |
+| GET | `/api/v1/reports/mine` | 我的檢舉紀錄與處理結果 |
+| POST | `/api/v1/me/stats` | APP 回報本機物品數（只有數量，供後台統計） |
+| GET | `/api/v1/admin/me`、`/admin/overview` | 管理員資訊 / 總覽（以下 `/admin/*` 皆需在 `admin_users`） |
+| GET | `/api/v1/admin/users?q=&filter=&page=`、`/admin/users/{id}` | 會員查詢 / 詳細 |
+| POST / PUT | `/api/v1/admin/users/{id}/vip`、`/block`、`/note` | 給予或取消 VIP / 封鎖或解除 / 註記 |
+| GET / POST | `/api/v1/admin/vip-requests`、`/admin/vip-requests/{id}` | VIP 申請列表 / 核准或退回 |
+| GET | `/api/v1/admin/groups?q=`、`/admin/groups/{id}` | 群組查詢 / 詳細 |
+| GET | `/api/v1/admin/stats?period=day\|week\|month` | 統計 |
+| GET / POST | `/api/v1/admin/reports`、`/admin/reports/{id}` | 檢舉列表 / 處理 |
+| GET | `/api/v1/admin/audit` | 管理員操作紀錄 |
 | GET/POST/DELETE | `/api/v1/biometric/credentials…` | 指紋設定 |
 | GET / DELETE | `/api/v1/friends`、`/friends/{id}` | 好友清單 / 刪除 |
 | POST | `/api/v1/friends/invite`、`/friends/invite/accept` | 產生 QR Code / 掃描加好友 |
