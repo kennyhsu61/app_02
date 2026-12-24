@@ -23,7 +23,7 @@ enum class MainCategory(val label: String, val emoji: String, val defaultUseType
 enum class UseType(val label: String, val hint: String) {
     CONSUMABLE(tr("用完即消失"), tr("每使用一次扣數量，例如：罐頭、飲料")),
     PORTION(tr("可使用 N 次"), tr("每一份可使用多次，例如：奶粉一罐 40 匙、藥一盒 30 顆")),
-    REUSABLE(tr("可重複使用"), tr("例如：衣服、鞋子；最後可標記損壞或丟棄"));
+    REUSABLE(tr("可重複使用"), tr("例如：衣服、鞋子；每按一次「使用完畢」數量減 1，也可標記損壞或丟棄"));
 
     companion object {
         fun of(s: String?) = entries.firstOrNull { it.name == s } ?: CONSUMABLE
@@ -91,8 +91,13 @@ data class Item(
         get() = when (useType) {
             UseType.CONSUMABLE -> tr("剩 {0} {1}", fmt(quantity), tr(unit))
             UseType.PORTION -> tr("剩 {0} 次", fmt(remaining)) + if (portions > 0) tr("（約 {0} {1}）", fmt(kotlin.math.ceil(remaining / portions)), tr(unit)) else ""
-            UseType.REUSABLE -> tr("已使用 {0} 次", useCount)
+            // 可重複使用：顯示狀態與剩餘數量，不顯示使用次數
+            UseType.REUSABLE -> if (status == ItemStatus.ACTIVE) tr("使用中 · 剩 {0} {1}", fmt(quantity), tr(unit)) else statusLabel
         }
+
+    /** 狀態文字；可重複使用的物品用完稱為「使用完畢」 */
+    val statusLabel: String
+        get() = if (useType == UseType.REUSABLE && status == ItemStatus.USED_UP) tr("使用完畢") else status.label
 
     val isLowStock: Boolean
         get() = status == ItemStatus.ACTIVE && lowStock != null && when (useType) {

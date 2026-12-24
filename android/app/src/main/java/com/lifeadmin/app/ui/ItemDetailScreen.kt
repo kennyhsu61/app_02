@@ -48,6 +48,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
     var batchExpiryEdit by remember { mutableStateOf<ItemBatch?>(null) }
     var restockEdit by remember { mutableStateOf<RestockEditTarget?>(null) }
     var confirmUseUp by remember { mutableStateOf(false) }
+    var confirmFinish by remember { mutableStateOf(false) }
     var batchDiscard by remember { mutableStateOf<ItemBatch?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -93,7 +94,8 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                     DropdownMenu(menu, { menu = false }) {
                         val st = item?.status
                         if (st == ItemStatus.ACTIVE) {
-                            listOf(ItemStatus.USED_UP, ItemStatus.BROKEN, ItemStatus.DISCARDED, ItemStatus.GIVEN).forEach { s ->
+                            (if (item?.useType == UseType.REUSABLE) listOf(ItemStatus.BROKEN, ItemStatus.DISCARDED, ItemStatus.GIVEN) // 可重複使用另有「使用完畢」按鈕
+                             else listOf(ItemStatus.USED_UP, ItemStatus.BROKEN, ItemStatus.DISCARDED, ItemStatus.GIVEN)).forEach { s ->
                                 DropdownMenuItem(text = { Text(tr("標記為「{0}」", s.label)) }, onClick = { menu = false; statusConfirm = s })
                             }
                         }
@@ -119,7 +121,7 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 Text(it.title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Chip("${it.main.emoji} ${it.main.label}${if (it.sub.isNotBlank()) " / ${tr(it.sub)}" else ""}", Brand)
-                    Chip(it.status.label, if (it.status == ItemStatus.ACTIVE) Ok else TextSoft)
+                    Chip(it.statusLabel, if (it.status == ItemStatus.ACTIVE) Ok else TextSoft)
                     ExpiryChip(it)
                     if (it.ecoSole) Chip(tr("環保鞋底"), Warn)
                 }
@@ -142,13 +144,18 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                 // 使用動作
                 Spacer(Modifier.height(12.dp))
                 if (it.status == ItemStatus.ACTIVE) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            scope.launch { local.useItem(it.id); syncShare(); app.social.reportOwnerLog(it, "use", 1.0); context.toast(tr("已記錄使用一次")) }
-                        }, modifier = Modifier.weight(1f)) { Text(if (it.main == MainCategory.CLOTHES || it.main == MainCategory.SHOES) tr("今天穿了") else tr("使用一次")) }
-                        if (it.useType != UseType.REUSABLE) {
+                    if (it.useType != UseType.REUSABLE) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                scope.launch { local.useItem(it.id); syncShare(); app.social.reportOwnerLog(it, "use", 1.0); context.toast(tr("已記錄使用一次")) }
+                            }, modifier = Modifier.weight(1f)) { Text(if (it.main == MainCategory.CLOTHES || it.main == MainCategory.SHOES) tr("今天穿了") else tr("使用一次")) }
                             OutlinedButton(onClick = { amountDialog = "use" }, modifier = Modifier.weight(1f)) { Text(tr("使用多份")) }
                         }
+                    } else if (it.ecoSole) {
+                        // 可重複使用不顯示「使用一次」；環保鞋底仍需記錄穿著日期，保留「今天穿了」
+                        Button(onClick = {
+                            scope.launch { local.useItem(it.id, note = tr("今天穿")); syncShare(); context.toast(tr("已記錄今天穿了")) }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(tr("今天穿了")) }
                     }
                     // 可使用 N 次（例如食物一罐分多次吃）：可以直接標記已使用完
                     if (it.useType == UseType.PORTION) {
@@ -156,6 +163,13 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
                             onClick = { confirmUseUp = true }, modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger)
                         ) { Text(tr("✔ 已使用完（直接結束此物品）")) }
+                    }
+                    // 可重複使用（衣服、鞋子、電子設備…）：「使用完畢」= 1 個單位使用結束，數量 - 1
+                    if (it.useType == UseType.REUSABLE) {
+                        OutlinedButton(
+                            onClick = { confirmFinish = true }, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger)
+                        ) { Text(tr("✔ 使用完畢（數量 -1）")) }
                     }
                 } else {
                     OutlinedButton(onClick = { scope.launch { local.setStatus(it.id, ItemStatus.ACTIVE); syncShare() } },
@@ -292,6 +306,19 @@ fun ItemDetailScreen(id: Long, onBack: () -> Unit, onEdit: (Long) -> Unit) {
             local.useUp(cur.id)
             syncShare()
             context.toast(tr("已標記為已使用完"))
+        }
+    }
+    if (confirmFinish && cur != null) ConfirmDialog(
+        tr("使用完畢"),
+        if (cur.quantity <= 1.0) tr("「{0}」最後 1 {1} 使用完畢，數量歸零後會移到「已結束」清單（之後補貨或恢復可再使用）。", cur.title, tr(cur.unit))
+        else tr("「{0}」1 {1} 使用完畢，數量 {2} → {3}。", cur.title, tr(cur.unit), Item.fmt(cur.quantity), Item.fmt(cur.quantity - 1)),
+        tr("使用完畢"), danger = true, onDismiss = { confirmFinish = false }
+    ) {
+        scope.launch {
+            val u = local.finishOne(cur.id, tr("使用完畢 1 {0}", tr(cur.unit)))
+            syncShare()
+            app.social.reportOwnerLog(cur, "use", 1.0, note = tr("使用完畢"))
+            context.toast(if (u?.status == ItemStatus.USED_UP) tr("已全部使用完畢，移到「已結束」") else tr("已使用完畢 1 {0}，剩 {1}", tr(cur.unit), Item.fmt(u?.quantity ?: 0.0)))
         }
     }
     statusConfirm?.let { s ->

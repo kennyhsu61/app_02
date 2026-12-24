@@ -389,7 +389,9 @@ class LocalRepository(context: Context, val userId: Long) {
     /** 標記損壞 / 丟棄 / 送人 / 恢復使用 */
     suspend fun setStatus(id: Long, status: ItemStatus, note: String = ""): Item? = io {
         val it = readItemSync(id) ?: return@io null
-        val u = it.copy(status = status)
+        var u = it.copy(status = status)
+        // 可重複使用的物品數量已歸零又恢復使用中：數量回到 1
+        if (status == ItemStatus.ACTIVE && it.useType == UseType.REUSABLE && it.quantity <= 0.0) u = u.copy(quantity = 1.0)
         writeItem(u)
         val action = when (status) {
             ItemStatus.BROKEN -> UsageAction.BROKEN
@@ -404,6 +406,25 @@ class LocalRepository(context: Context, val userId: Long) {
     }
 
     /** 已使用完：剩餘數量 / 次數歸零、所有批次清空，標記為「已用完」並記錄 */
+    /**
+     * 可重複使用的物品「使用完畢」：1 個單位使用結束 → 數量 - 1（有庫存批次時先扣最早到期的一批），
+     * 數量歸零 → 狀態改為已用完（顯示「使用完畢」）並移到已結束。
+     */
+    suspend fun finishOne(id: Long, note: String = ""): Item? = io {
+        val it = readItemSync(id) ?: return@io null
+        if (it.status != ItemStatus.ACTIVE) return@io it
+        val q = (it.quantity - 1.0).coerceAtLeast(0.0)
+        var u = it.copy(quantity = q, status = if (q <= 0.0) ItemStatus.USED_UP else ItemStatus.ACTIVE)
+        if (hasBatchRows(id)) {
+            deductBatches(id, 1.0)
+            u = withBatchExpiry(u)
+        }
+        writeItem(u)
+        log(id, UsageAction.USED_UP, 1.0, note)
+        changed()
+        u
+    }
+
     suspend fun useUp(id: Long): Item? = io {
         val it = readItemSync(id) ?: return@io null
         db.execSQL("UPDATE item_batches SET left_qty = 0 WHERE item_id = ?", arrayOf(id))

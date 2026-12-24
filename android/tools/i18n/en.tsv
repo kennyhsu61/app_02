@@ -31,7 +31,6 @@
 可使用 N 次	Multiple uses
 每一份可使用多次，例如：奶粉一罐 40 匙、藥一盒 30 顆	Each unit can be used several times, e.g. a can of formula = 40 scoops, a box of pills = 30 tablets
 可重複使用	Reusable
-例如：衣服、鞋子；最後可標記損壞或丟棄	e.g. clothes, shoes; can later be marked broken or discarded
 使用中	In use
 已用完	Used up
 已損壞	Broken
@@ -774,10 +773,7 @@ AI 穿搭紀錄	AI outfit history
 新增物品時選「使用方式」：	When adding an item, choose a “Usage type”:
 ・用完即消失：每次使用扣數量，例如零食、飲料。	・Single use: each use reduces the quantity, e.g. snacks or drinks.
 ・可使用 N 次：一份可以用很多次，例如奶粉一罐 40 匙；使用時會扣次數。	・Multiple uses: one unit lasts for many uses, e.g. a can of formula with 40 scoops; each use reduces the remaining count.
-・可重複使用：不會消耗，只記錄使用次數，例如衣服、電子設備。	・Reusable: not consumed; only the number of uses is recorded, e.g. clothes or electronics.
-在物品詳細頁按「使用一次」或「使用多份」記錄使用。	On the item details page, tap “Use once” or “Use several” to record usage.
 「可使用 N 次」的物品可以按「✔ 已使用完」，剩餘數量與所有批次會歸零並移到「已結束」；之後補貨會自動恢復使用中。	For multiple-use items, tap “✔ Used up” to set the remaining amount and all batches to zero and move the item to “Ended”. Restocking later puts it back in use automatically.
-按右上角「⋮」可標記已用完、已損壞、已丟棄或已送人，標記錯了也能恢復；每個動作都會留下紀錄。	Use “⋮” at the top right to mark an item as Used up, Broken, Discarded or Given away. You can undo a wrong mark, and every action is recorded.
 補貨與購買紀錄	Restocking and purchase records
 每批分開記錄有效期限	Each batch keeps its own expiry date
 在物品詳細頁按「＋ 補貨 / 新增數量」，填這批的數量、有效期限、購買日期 / 地點 / 價格。	On the item details page, tap “＋ Restock / add quantity” and enter this batch's quantity, expiry date, purchase date / place and price.
@@ -866,3 +862,16 @@ APP 功能說明	App guide
 點選下方功能可查看使用方式。	Tap a feature below to see how to use it.
 📖 APP 功能說明	📖 App guide
 各功能的使用方式	How to use each feature
+使用完畢	Finished
+按右上角「⋮」可標記已用完（可重複使用的物品沒有此項）、已損壞、已丟棄或已送人，標記錯了也能恢復；每個動作都會留下紀錄。	Use “⋮” at the top right to mark an item as Used up (not for reusable items), Broken, Discarded or Given away. You can undo a wrong mark, and every action is recorded.
+例如：衣服、鞋子；每按一次「使用完畢」數量減 1，也可標記損壞或丟棄	E.g. clothes, shoes; each tap on “Finished” reduces the quantity by 1, or mark it broken or discarded
+使用中 · 剩 {0} {1}	In use · {0} {1} left
+・可重複使用：狀態顯示「使用中」與剩餘數量，例如衣服、電子設備；1 個不再使用時按「✔ 使用完畢」，數量減 1，數量歸零就移到「已結束」。	・Reusable: shown as “In use” with the remaining quantity, e.g. clothes or electronics. When one is no longer used, tap “✔ Finished” to reduce the quantity by 1; at zero the item moves to “Ended”.
+在物品詳細頁按「使用一次」或「使用多份」記錄使用（可重複使用的物品沒有這兩個按鈕）。	On the item details page, tap “Use once” or “Use several” to record usage (reusable items do not have these buttons).
+已記錄今天穿了	Recorded as worn today
+✔ 使用完畢（數量 -1）	✔ Finished (quantity -1)
+「{0}」最後 1 {1} 使用完畢，數量歸零後會移到「已結束」清單（之後補貨或恢復可再使用）。	The last {1} of “{0}” is finished. At zero quantity it moves to the “Ended” list (restock or restore to use it again).
+「{0}」1 {1} 使用完畢，數量 {2} → {3}。	1 {1} of “{0}” is finished; quantity {2} → {3}.
+使用完畢 1 {0}	Finished 1 {0}
+已全部使用完畢，移到「已結束」	All finished; moved to “Ended”
+已使用完畢 1 {0}，剩 {1}	Finished 1 {0}; {1} left

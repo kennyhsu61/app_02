@@ -3,7 +3,7 @@ package com.lifeadmin.app.i18n
 // 自動產生：中文 → 英文對照（android/tools/i18n/gen_en.py，請改 en.tsv 後重新產生）
 
 internal object En {
-    val map: Map<String, String> = HashMap<String, String>(1736).apply {
+    val map: Map<String, String> = HashMap<String, String>(1754).apply {
         part0(this)
         part1(this)
         part2(this)
@@ -46,7 +46,6 @@ internal object En {
         m["可使用 N 次"] = "Multiple uses"
         m["每一份可使用多次，例如：奶粉一罐 40 匙、藥一盒 30 顆"] = "Each unit can be used several times, e.g. a can of formula = 40 scoops, a box of pills = 30 tablets"
         m["可重複使用"] = "Reusable"
-        m["例如：衣服、鞋子；最後可標記損壞或丟棄"] = "e.g. clothes, shoes; can later be marked broken or discarded"
         m["使用中"] = "In use"
         m["已用完"] = "Used up"
         m["已損壞"] = "Broken"
@@ -163,10 +162,10 @@ internal object En {
         m["已加入「{0}」行事曆，成員都看得到"] = "Added to the “{0}” calendar; all members can see it"
         m["全天"] = "All day"
         m["👥 {0} · {1} 建立"] = "👥 {0} · created by {1}"
+        m["不提醒"] = "No reminder"
     }
 
     private fun part1(m: HashMap<String, String>) {
-        m["不提醒"] = "No reminder"
         m["開始時"] = "At start"
         m["10 分鐘前"] = "10 minutes before"
         m["30 分鐘前"] = "30 minutes before"
@@ -316,10 +315,10 @@ internal object En {
         m["環保鞋底太久沒穿會水解脆化，超過 1 個月沒穿會跳出警告提醒你"] = "Eco soles become brittle if left unworn too long. You'll get a warning after 1 month without wearing them."
         m["基本資料"] = "Basic info"
         m["名稱 *"] = "Name *"
+        m["Size / 規格"] = "Size / Spec"
     }
 
     private fun part2(m: HashMap<String, String>) {
-        m["Size / 規格"] = "Size / Spec"
         m["（依庫存批次）"] = " (from stock batches)"
         m["此物品已分批記錄，請在物品頁的「庫存批次」修改各批的有效期限"] = "This item has stock batches. Edit each batch's expiry date under “Stock batches” on the item page."
         m["到期前 1 個月、1 週、1 天會跳出通知"] = "You'll be notified 1 month, 1 week and 1 day before expiry"
@@ -469,10 +468,10 @@ internal object En {
         m["解散後群組訊息與共享關聯都會刪除（物品本身不受影響）。確定解散「{0}」？"] = "Disbanding deletes the group's messages and sharing links (the items themselves are not affected). Disband “{0}”?"
         m["解散群組"] = "Disband group"
         m["退出後，你共享到此群組的物品也會停止共享到這個群組。確定退出？"] = "After leaving, items you shared to this group will no longer be shared with it. Leave?"
+        m["退出群組"] = "Leave group"
     }
 
     private fun part3(m: HashMap<String, String>) {
-        m["退出群組"] = "Leave group"
         m["確認"] = "Confirm"
         m["加入成員"] = "Add members"
         m["所有好友都已在群組中，或你還沒有好友"] = "All your friends are already in the group, or you have no friends yet"
@@ -622,10 +621,10 @@ internal object En {
         m["女"] = "Female"
         m["不填"] = "Not specified"
         m["國小"] = "Elementary school"
+        m["國中"] = "Junior high school"
     }
 
     private fun part4(m: HashMap<String, String>) {
-        m["國中"] = "Junior high school"
         m["高中 / 高職"] = "High school / Vocational"
         m["專科"] = "Junior college"
         m["大學"] = "Bachelor's degree"
@@ -775,10 +774,10 @@ internal object En {
         m["不成立"] = "Not upheld"
         m["審查中"] = "Under review"
         m["對象：{0}"] = "Target: {0}"
+        m["原因：{0}"] = "Reason: {0}"
     }
 
     private fun part5(m: HashMap<String, String>) {
-        m["原因：{0}"] = "Reason: {0}"
         m["處理結果：{0}"] = "Result: {0}"
         m["查看處理進度與結果"] = "See progress and results"
         m["⚠ 檢舉此群組"] = "⚠ Report this group"
@@ -804,10 +803,7 @@ internal object En {
         m["新增物品時選「使用方式」："] = "When adding an item, choose a “Usage type”: "
         m["・用完即消失：每次使用扣數量，例如零食、飲料。"] = "・Single use: each use reduces the quantity, e.g. snacks or drinks."
         m["・可使用 N 次：一份可以用很多次，例如奶粉一罐 40 匙；使用時會扣次數。"] = "・Multiple uses: one unit lasts for many uses, e.g. a can of formula with 40 scoops; each use reduces the remaining count."
-        m["・可重複使用：不會消耗，只記錄使用次數，例如衣服、電子設備。"] = "・Reusable: not consumed; only the number of uses is recorded, e.g. clothes or electronics."
-        m["在物品詳細頁按「使用一次」或「使用多份」記錄使用。"] = "On the item details page, tap “Use once” or “Use several” to record usage."
         m["「可使用 N 次」的物品可以按「✔ 已使用完」，剩餘數量與所有批次會歸零並移到「已結束」；之後補貨會自動恢復使用中。"] = "For multiple-use items, tap “✔ Used up” to set the remaining amount and all batches to zero and move the item to “Ended”. Restocking later puts it back in use automatically."
-        m["按右上角「⋮」可標記已用完、已損壞、已丟棄或已送人，標記錯了也能恢復；每個動作都會留下紀錄。"] = "Use “⋮” at the top right to mark an item as Used up, Broken, Discarded or Given away. You can undo a wrong mark, and every action is recorded."
         m["補貨與購買紀錄"] = "Restocking and purchase records"
         m["每批分開記錄有效期限"] = "Each batch keeps its own expiry date"
         m["在物品詳細頁按「＋ 補貨 / 新增數量」，填這批的數量、有效期限、購買日期 / 地點 / 價格。"] = "On the item details page, tap “＋ Restock / add quantity” and enter this batch's quantity, expiry date, purchase date / place and price."
@@ -896,6 +892,19 @@ internal object En {
         m["點選下方功能可查看使用方式。"] = "Tap a feature below to see how to use it."
         m["📖 APP 功能說明"] = "📖 App guide"
         m["各功能的使用方式"] = "How to use each feature"
+        m["使用完畢"] = "Finished"
+        m["按右上角「⋮」可標記已用完（可重複使用的物品沒有此項）、已損壞、已丟棄或已送人，標記錯了也能恢復；每個動作都會留下紀錄。"] = "Use “⋮” at the top right to mark an item as Used up (not for reusable items), Broken, Discarded or Given away. You can undo a wrong mark, and every action is recorded."
+        m["例如：衣服、鞋子；每按一次「使用完畢」數量減 1，也可標記損壞或丟棄"] = "E.g. clothes, shoes; each tap on “Finished” reduces the quantity by 1, or mark it broken or discarded"
+        m["使用中 · 剩 {0} {1}"] = "In use · {0} {1} left"
+        m["・可重複使用：狀態顯示「使用中」與剩餘數量，例如衣服、電子設備；1 個不再使用時按「✔ 使用完畢」，數量減 1，數量歸零就移到「已結束」。"] = "・Reusable: shown as “In use” with the remaining quantity, e.g. clothes or electronics. When one is no longer used, tap “✔ Finished” to reduce the quantity by 1; at zero the item moves to “Ended”."
+        m["在物品詳細頁按「使用一次」或「使用多份」記錄使用（可重複使用的物品沒有這兩個按鈕）。"] = "On the item details page, tap “Use once” or “Use several” to record usage (reusable items do not have these buttons)."
+        m["已記錄今天穿了"] = "Recorded as worn today"
+        m["✔ 使用完畢（數量 -1）"] = "✔ Finished (quantity -1)"
+        m["「{0}」最後 1 {1} 使用完畢，數量歸零後會移到「已結束」清單（之後補貨或恢復可再使用）。"] = "The last {1} of “{0}” is finished. At zero quantity it moves to the “Ended” list (restock or restore to use it again)."
+        m["「{0}」1 {1} 使用完畢，數量 {2} → {3}。"] = "1 {1} of “{0}” is finished; quantity {2} → {3}."
+        m["使用完畢 1 {0}"] = "Finished 1 {0}"
+        m["已全部使用完畢，移到「已結束」"] = "All finished; moved to “Ended”"
+        m["已使用完畢 1 {0}，剩 {1}"] = "Finished 1 {0}; {1} left"
     }
 
     /** 伺服器組出來的動態訊息 / 共享物品的庫存文字 */

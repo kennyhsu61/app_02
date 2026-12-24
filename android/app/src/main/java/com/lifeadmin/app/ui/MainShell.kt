@@ -293,7 +293,7 @@ fun ItemRow(item: Item, extra: (@Composable () -> Unit)? = null, onClick: () -> 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(item.stockText, fontSize = 12.sp, color = TextSoft)
                     ExpiryChip(item)
-                    if (item.status != ItemStatus.ACTIVE) Chip(item.status.label, TextSoft)
+                    if (item.status != ItemStatus.ACTIVE && item.useType != UseType.REUSABLE) Chip(item.statusLabel, TextSoft) // 可重複使用的狀態已顯示在左邊
                     if (item.shared) Chip(tr("共享中"), Brand)
                 }
             }

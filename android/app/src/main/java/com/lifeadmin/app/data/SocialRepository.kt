@@ -138,7 +138,7 @@ class SocialRepository(
         "use_type" to i.useType.label,
         "use_type_code" to i.useType.name,
         "batches" to batches.map { b -> mapOf("left" to b.left, "expiry_date" to b.expiryDate?.toString()) },
-        "status" to i.status.label,
+        "status" to i.statusLabel,
         "purchase_date" to i.purchaseDate?.toString(),
         "mfg_date" to i.mfgDate?.toString(),
         "expiry_date" to i.expiryDate?.toString(),
